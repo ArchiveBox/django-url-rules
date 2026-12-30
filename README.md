@@ -4,7 +4,9 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🔗 Build a URL allowlist and denylist in a Django form. Enter domains or paths, switch to Regex to edit the generated rules, and test which URLs match. Exclusions take precedence.
+🔗 Suppose you’re collecting links for a Django reading list. You want the documentation and source code, but individual bug reports would bury the material you’re looking for. How do you keep the repository and skip its issue tracker?
+
+For a handful of links, delete the unwanted ones by hand. For a list that gets new links every day, let the person maintaining it set two rules in a web form. **Limit to** is the allowlist of addresses to keep. **Always exclude** is the denylist of exceptions and wins when an address matches both.
 
 ![URL filters with domain rules, paths and optional presets](docs/images/rules.png)
 
@@ -21,7 +23,7 @@ flowchart LR
     D -->|No| C
 ```
 
-Add `"django_url_filters"` to `INSTALLED_APPS`. Render `{{ form.media }}` and put `{% csrf_token %}` inside the form.
+Add `"django_url_filters"` to `INSTALLED_APPS` in your Django project’s `settings.py`. A widget is the control people use to edit a form field. Here the widget reads the URLs from the text box identified by `#id_urls`.
 
 ```python
 from django import forms
@@ -35,9 +37,13 @@ class URLForm(forms.Form):
     )
 ```
 
-“Same domain only” and “Subpaths only” generate rules from the selected textarea. After submission, `form.cleaned_data["filters"]` contains the multiline `allowlist` and `denylist` strings and the two checkbox values.
+In the [page template](tests/templates/filters.html), include `{{ form.media }}` for the styles and scripts. Put Django’s request protection token `{% csrf_token %}`, `{{ form.urls }}` and `{{ form.filters }}` inside the form.
 
-To enable “Test URLs”, route the preview to the Django view. It requires an active superuser and evaluates the rules without fetching the URLs.
+**Same domain only** limits matches to the listed sites. Check **Subpaths only** to narrow the documentation to version 5.2 and GitHub to the Django repository. The **Regex** tab shows the regular expressions, or text patterns, generated from those URLs.
+
+![The two checked options generate one pattern for the documentation and one for the repository](docs/images/subpaths.png)
+
+Connect **Test URLs** to the preview function in your project’s `urls.py`. An active Django superuser can check which addresses match without visiting the sites.
 
 ```python
 from django.urls import path
@@ -48,4 +54,6 @@ urlpatterns = [path("preview/", url_rules_preview)]
 
 ![Testing URL inclusion and exclusion with a regular expression](docs/images/preview.png)
 
-The widget starts with empty lists. The [example view](tests/urls.py) supplies the presets in the screenshots. To offer your own, pass `catalog_url` and return `urlPresets`, `presetSources`, `defaultInclusions` and `defaultExclusions`. The last two lists control **Use defaults**. Pass the same `urlPresets` mapping to the preview as `presets`.
+After validation, `form.cleaned_data["filters"]` holds the multiline `allowlist` and `denylist` strings and both checkbox values. The lists start empty. The [example form](tests/urls.py) checks the patterns with `url_rule_errors` and supplies the optional presets shown above. To offer your own, pass `catalog_url` and return `urlPresets`, `presetSources`, `defaultInclusions` and `defaultExclusions`. The last two lists control **Use defaults**. Pass the same `urlPresets` mapping to the preview as `presets`.
+
+For similar rules applied directly in Python, [Scrapy on PyPI](https://pypi.org/project/Scrapy/) ([GitHub](https://github.com/scrapy/scrapy)) documents how its [link extractor](https://docs.scrapy.org/en/latest/topics/link-extractors.html) includes and excludes links. ArchiveBox supplies its own [site presets](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/config/url_presets.py) and [rule preview](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/config/rule_views.py) so administrators can check which links to save.

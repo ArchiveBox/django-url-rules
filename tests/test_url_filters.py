@@ -97,6 +97,8 @@ def test_url_filters(live_server, admin_user):
         expect(regex).to_have_value(r"^https?://(docs\.djangoproject\.com|github\.com)([:/]|$)")
         page.get_by_label("Subpaths only").check()
         expect(regex).to_have_value(r"^https?://docs\.djangoproject\.com/en/5\.2/" + "\n" + r"^https?://github\.com/django/django([/?#]|$)")
+        if output := os.environ.get("SCREENSHOT_DIR"):
+            page.locator("html").screenshot(path=Path(output) / "subpaths.png")
         page.get_by_label("Subpaths only").uncheck()
         page.get_by_label("Same domain only").uncheck()
         expect(regex).to_have_value("")
@@ -114,7 +116,7 @@ def test_url_filters(live_server, admin_user):
         expect(page.locator("output")).to_have_text("Valid rules")
         expect(allow.get_by_role("switch", name="Wikipedia")).to_be_checked()
         expect(deny.get_by_role("switch", name="Hacker News")).to_be_checked()
-        if output := os.environ.get("SCREENSHOT_DIR"):
+        if output:
             page.locator("html").screenshot(path=Path(output) / "rules.png")
 
         deny.get_by_role("tab", name="Regex").click()
