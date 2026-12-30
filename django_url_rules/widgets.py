@@ -5,7 +5,11 @@ from django import forms
 
 
 class URLFiltersWidget(forms.Widget):
-    """Render URL allowlist / denylist controls with same-domain autofill."""
+    """Use this widget on a `URLFiltersField` to let users generate rules from a text box of URLs.
+
+    Point `source_selector` at the text box. The browser updates the allowlist when the user changes the
+    URL selection. Set `preview_url` to test matches or `catalog_url` to offer presets.
+    """
 
     template_name = "django_url_rules/url_filters.html"
 

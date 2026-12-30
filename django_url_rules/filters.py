@@ -30,6 +30,7 @@ def normalize_domain(value: str) -> str:
 
 
 def split_filter_patterns(value) -> list[str]:
+    # Read rules from a list or multiline string. Return trimmed, nonempty entries in their original order with duplicates removed.
     patterns = []
     seen = set()
     if isinstance(value, list):
@@ -49,6 +50,7 @@ def split_filter_patterns(value) -> list[str]:
 
 
 def compile_url_patterns(value: str, flags: int = 0) -> re.Pattern:
+    # Combine domain rules and regular expressions into one compiled pattern. Empty input matches nothing.
     patterns = []
     for pattern in split_filter_patterns(value):
         # Each rule is independent. A leading (?i) is illegal after an
@@ -96,6 +98,12 @@ def _pattern_matches_url(url: str, pattern: str, presets, normalize_host=None) -
 
 
 def url_passes_compiled_filters(url: str, *, allowlist: list[str], denylist: list[str], presets=None, normalize_host=None) -> bool:
+    """Call for each incoming URL to decide whether to keep it. Pass the saved patterns as lists, using
+    `splitlines()` on the form’s cleaned strings.
+
+    A denylist match always returns `False`. Otherwise the URL passes if the allowlist is empty or one
+    of its rules matches.
+    """
     for pattern in denylist:
         if _pattern_matches_url(url, pattern, presets, normalize_host):
             return False
@@ -113,7 +121,7 @@ def _compile_route(route):
 
 
 def compile_url_presets(presets):
-    """Prepare a long-lived catalog in place for repeated lookups."""
+    # Prepare a preset catalog in place for repeated URL checks by converting host lists to sets and compiling route patterns.
     for preset in presets.values():
         for rule in preset["rules"]:
             rule["hosts"] = frozenset(rule["hosts"])
@@ -122,6 +130,7 @@ def compile_url_presets(presets):
 
 
 def matches_url_preset(url: str, key: str, presets, normalize_host=None) -> bool:
+    # Check a URL against the named preset’s host and route rules. An unknown preset returns `False`.
     if not presets or key not in presets:
         return False
     try:
@@ -176,6 +185,7 @@ def regex_escape(text):
 
 
 def generated_host_allowlist(urls):
+    # Build a regular expression that allows the hosts in a multiline list of URLs.
     seen = set()
     domains = []
     for raw_line in str(urls or "").splitlines():
@@ -223,6 +233,7 @@ def parsed_host_and_port(parsed):
 
 
 def generated_subpath_allowlist(urls):
+    # Generate rules for the hosts and path prefixes in a multiline list of URLs.
     seen = set()
     paths = []
     for raw_line in str(urls or "").splitlines():
@@ -254,6 +265,7 @@ def generated_subpath_allowlist(urls):
 
 
 def derive_filter_toggles(urls, allowlist):
+    # Return the checkbox values for a saved allowlist by comparing it with the rules generated from the original URLs.
     normalized_allowlist = "\n".join(split_filter_patterns(allowlist))
     if not normalized_allowlist:
         return {"same_domain_only": False, "subpaths_only": False}

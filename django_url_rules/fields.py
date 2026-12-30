@@ -6,7 +6,11 @@ from .widgets import URLFiltersWidget
 
 
 class URLFiltersField(forms.Field):
-    """Validate allowlist and denylist entries and normalize submitted patterns."""
+    """Add this field to a form that saves URL filters. Pass `presets` to allow named groups of rules.
+
+    When the form is submitted, Django checks the patterns and stores the multiline `allowlist` and
+    `denylist` strings and checkbox values in `cleaned_data`. Your app decides when to save those rules.
+    """
 
     widget = URLFiltersWidget
 

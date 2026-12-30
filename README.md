@@ -93,3 +93,66 @@ flowchart LR
 - The preview and `url_rule_errors` validation accept the same `urlPresets` mapping as `presets`.
 
 [Scrapy link extractor](https://docs.scrapy.org/en/latest/topics/link-extractors.html) · Scrapy ([PyPI](https://pypi.org/project/Scrapy/), [GitHub](https://github.com/scrapy/scrapy))
+
+## API Reference
+
+[`URLFiltersField`](#urlfiltersfield) · [`url_passes_compiled_filters`](#url_passes_compiled_filters) · [`url_rules_preview`](#url_rules_preview) · [`URLFiltersWidget`](#urlfilterswidget)
+
+### `URLFiltersField`
+
+[`from django_url_rules.fields import URLFiltersField`](django_url_rules/fields.py#L8)
+
+Add this field to a form that saves URL filters. Pass `presets` to allow named groups of rules.
+
+When the form is submitted, Django checks the patterns and stores the multiline `allowlist` and
+`denylist` strings and checkbox values in `cleaned_data`. Your app decides when to save those rules.
+
+`URLFiltersField(*, presets=None, **kwargs)`
+
+### `url_passes_compiled_filters`
+
+[`from django_url_rules.filters import url_passes_compiled_filters`](django_url_rules/filters.py#L100)
+
+Call for each incoming URL to decide whether to keep it. Pass the saved patterns as lists, using
+`splitlines()` on the form’s cleaned strings.
+
+A denylist match always returns `False`. Otherwise the URL passes if the allowlist is empty or one
+of its rules matches.
+
+```python
+url_passes_compiled_filters(
+    url, *, allowlist, denylist, presets=None, normalize_host=None,
+)
+```
+
+### `url_rules_preview`
+
+[`from django_url_rules.rule_views import url_rules_preview`](django_url_rules/rule_views.py#L75)
+
+Register this Django view at the widget’s `preview_url`. Active superusers can test rules before saving them.
+
+The widget posts URLs and draft patterns as JSON. The view returns each decision, the matching rules
+and any errors without visiting the URLs or writing to the database.
+
+```python
+url_rules_preview(
+    request, *, presets=None, default_denylist='', get_denylist=None,
+    normalize_host=None,
+)
+```
+
+### `URLFiltersWidget`
+
+[`from django_url_rules.widgets import URLFiltersWidget`](django_url_rules/widgets.py#L7)
+
+Use this widget on a [`URLFiltersField`](#urlfiltersfield) to let users generate rules from a text box of URLs.
+
+Point `source_selector` at the text box. The browser updates the allowlist when the user changes the
+URL selection. Set `preview_url` to test matches or `catalog_url` to offer presets.
+
+```python
+URLFiltersWidget(
+    attrs=None, *, source_selector=None, auto_update_allowlist=True,
+    collapse_patterns=False, preview_url=None, catalog_url=None,
+)
+```
