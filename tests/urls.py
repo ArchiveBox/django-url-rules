@@ -9,10 +9,10 @@ from django_url_filters.rule_views import url_rule_errors, url_rules_preview
 from django_url_filters.widgets import URLFiltersWidget
 
 PRESETS = {
-    "wikipedia": {"title": "Wikipedia", "rules": [{"hosts": ["wikipedia.org"], "subdomains": True}]},
+    "pypi": {"title": "PyPI", "rules": [{"hosts": ["pypi.org"], "subdomains": True}]},
     "github": {"title": "GitHub", "rules": [{"hosts": ["github.com"], "subdomains": False}]},
-    "hackerNews": {"title": "Hacker News", "rules": [{"hosts": ["news.ycombinator.com"], "subdomains": False}]},
-    "archive": {"title": "Internet Archive", "rules": [{"hosts": ["archive.org"], "subdomains": False}]},
+    "djangoForum": {"title": "Django Forum", "rules": [{"hosts": ["forum.djangoproject.com"], "subdomains": False}]},
+    "pythonDocs": {"title": "Python docs", "rules": [{"hosts": ["docs.python.org"], "subdomains": False}]},
 }
 
 
@@ -20,8 +20,8 @@ def catalog(request):
     return JsonResponse(
         {
             "urlPresets": PRESETS,
-            "defaultInclusions": ["wikipedia", "github"],
-            "defaultExclusions": ["hackerNews"],
+            "defaultInclusions": ["pypi", "github"],
+            "defaultExclusions": ["djangoForum"],
             "presetSources": {key: "https://" + item["rules"][0]["hosts"][0] + "/" for key, item in PRESETS.items()},
         }
     )

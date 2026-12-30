@@ -84,7 +84,7 @@ def test_url_filters(live_server, admin_user):
     admin_user.save()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        page = browser.new_page(viewport={"width": 1200, "height": 880})
+        page = browser.new_page(viewport={"width": 1440, "height": 880})
         assert page.goto(live_server.url).ok
         page.get_by_label("Username").fill(admin_user.username)
         page.get_by_label("Password").fill(password)
@@ -109,21 +109,21 @@ def test_url_filters(live_server, admin_user):
         expect(allow.locator(".config-rule-raw")).to_have_value(generated)
         allow.get_by_role("button", name="Use defaults (2)").click()
         allow.get_by_role("button", name="Remove GitHub").click()
-        deny.locator("[data-rule-entries]").fill("github.com/django/django/issues/*")
-        deny.get_by_role("switch", name="Hacker News").click()
-        expect(allow.locator(".config-rule-raw")).to_have_value(generated + "\npreset:wikipedia")
+        deny.locator("[data-rule-entries]").fill("github.com/django/django/pulls/*")
+        deny.get_by_role("switch", name="Django Forum").click()
+        expect(allow.locator(".config-rule-raw")).to_have_value(generated + "\npreset:pypi")
         page.get_by_role("button", name="Validate rules").click()
         expect(page.locator("output")).to_have_text("Valid rules")
-        expect(allow.get_by_role("switch", name="Wikipedia")).to_be_checked()
-        expect(deny.get_by_role("switch", name="Hacker News")).to_be_checked()
+        expect(allow.get_by_role("switch", name="PyPI")).to_be_checked()
+        expect(deny.get_by_role("switch", name="Django Forum")).to_be_checked()
         if output:
             page.locator("html").screenshot(path=Path(output) / "rules.png")
 
         deny.get_by_role("tab", name="Regex").click()
-        deny.locator("[data-rule-regex]").fill("/issues(?:/|$)")
+        deny.locator("[data-rule-regex]").fill("/pulls(?:/|$)")
         allow.locator("summary").click()
         allow.locator("[data-rule-urls]").fill(
-            "https://docs.djangoproject.com/en/5.2/\nhttps://github.com/django/django/issues\nhttps://en.wikipedia.org/wiki/Django"
+            "https://docs.djangoproject.com/en/5.2/\nhttps://github.com/django/django/pulls\nhttps://pypi.org/project/Django/"
         )
         allow.get_by_role("button", name="Test URLs").click()
         expect(allow.locator(".config-rule-results strong")).to_have_text(["Included", "Excluded", "Included"])

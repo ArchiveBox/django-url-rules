@@ -4,7 +4,7 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🔗 Suppose you’re collecting links for a Django reading list. You want the documentation and source code, but individual bug reports would bury the material you’re looking for. How do you keep the repository and skip its issue tracker?
+🔗 Suppose you’re collecting links for a Django reading list. You want the documentation, the source code and the package page on PyPI. How do you keep the GitHub repository and skip its long list of proposed changes?
 
 For a handful of links, delete the unwanted ones by hand. For a list that gets new links every day, let the person maintaining it set two rules in a web form. **Limit to** is the allowlist of addresses to keep. **Always exclude** is the denylist of exceptions and wins when an address matches both.
 
@@ -52,7 +52,9 @@ from django_url_filters.rule_views import url_rules_preview
 urlpatterns = [path("preview/", url_rules_preview)]
 ```
 
-![Testing URL inclusion and exclusion with a regular expression](docs/images/preview.png)
+The reading list below accepts the Django docs and the PyPI package page. The rule for `/pulls` excludes the list of proposed changes even though the repository itself matches.
+
+![Testing the Django docs, GitHub pull requests and PyPI package page](docs/images/preview.png)
 
 After validation, `form.cleaned_data["filters"]` holds the multiline `allowlist` and `denylist` strings and both checkbox values. The lists start empty. The [example form](tests/urls.py) checks the patterns with `url_rule_errors` and supplies the optional presets shown above. To offer your own, pass `catalog_url` and return `urlPresets`, `presetSources`, `defaultInclusions` and `defaultExclusions`. The last two lists control **Use defaults**. Pass the same `urlPresets` mapping to the preview as `presets`.
 
