@@ -24,12 +24,13 @@
 
    ```python
    from django import forms
+   from django_url_rules.fields import URLFiltersField
    from django_url_rules.widgets import URLFiltersWidget
 
 
    class URLForm(forms.Form):
        urls = forms.CharField(label="URLs", widget=forms.Textarea)
-       filters = forms.Field(
+       filters = URLFiltersField(
            widget=URLFiltersWidget(source_selector="#id_urls", preview_url="/preview/"),
        )
    ```
@@ -78,14 +79,17 @@ flowchart LR
 1. **Optional [preset catalog](tests/urls.py) · `forms.py`**
 
    ```python
-   widget = URLFiltersWidget(
-       source_selector="#id_urls",
-       preview_url="/preview/",
-       catalog_url="/presets/",
+   filters = URLFiltersField(
+       presets=PRESETS,
+       widget=URLFiltersWidget(
+           source_selector="#id_urls",
+           preview_url="/preview/",
+           catalog_url="/presets/",
+       ),
    )
    ```
 
 - The catalog returns `urlPresets`, `presetSources`, `defaultInclusions` and `defaultExclusions`. The last two lists control **Use defaults**.
 - The preview and `url_rule_errors` validation accept the same `urlPresets` mapping as `presets`.
 
-[Scrapy link extractor](https://docs.scrapy.org/en/latest/topics/link-extractors.html) · [ArchiveBox presets](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/config/url_presets.py) · [Rule preview](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/config/rule_views.py) · Scrapy ([PyPI](https://pypi.org/project/Scrapy/), [GitHub](https://github.com/scrapy/scrapy))
+[Scrapy link extractor](https://docs.scrapy.org/en/latest/topics/link-extractors.html) · Scrapy ([PyPI](https://pypi.org/project/Scrapy/), [GitHub](https://github.com/scrapy/scrapy))

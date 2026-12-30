@@ -6,7 +6,7 @@ from secrets import token_urlsafe
 from django.test import Client
 from playwright.sync_api import expect, sync_playwright
 
-from django_url_rules.filters import normalize_domain, split_filter_patterns, url_passes_compiled_filters
+from django_url_rules.filters import derive_filter_toggles, normalize_domain, split_filter_patterns, url_passes_compiled_filters
 from django_url_rules.rule_views import compose_url_rules
 from django_url_rules.widgets import URLFiltersWidget
 
@@ -95,8 +95,11 @@ def test_url_filters(live_server, admin_user):
         allow.get_by_role("tab", name="Regex").click()
         regex = allow.locator("[data-rule-regex]")
         expect(regex).to_have_value(r"^https?://(docs\.djangoproject\.com|github\.com)([:/]|$)")
+        urls = page.locator("#id_urls").input_value()
+        assert derive_filter_toggles(urls, regex.input_value()) == {"same_domain_only": True, "subpaths_only": False}
         page.get_by_label("Subpaths only").check()
         expect(regex).to_have_value(r"^https?://docs\.djangoproject\.com/en/5\.2/" + "\n" + r"^https?://github\.com/django/django([/?#]|$)")
+        assert derive_filter_toggles(urls, regex.input_value()) == {"same_domain_only": True, "subpaths_only": True}
         if output := os.environ.get("SCREENSHOT_DIR"):
             page.locator("html").screenshot(path=Path(output) / "subpaths.png")
         page.get_by_label("Subpaths only").uncheck()

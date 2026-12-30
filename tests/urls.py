@@ -5,7 +5,8 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import path
 
-from django_url_rules.rule_views import url_rule_errors, url_rules_preview
+from django_url_rules.fields import URLFiltersField
+from django_url_rules.rule_views import url_rules_preview
 from django_url_rules.widgets import URLFiltersWidget
 
 PRESETS = {
@@ -29,14 +30,10 @@ def catalog(request):
 
 class URLForm(forms.Form):
     urls = forms.CharField(label="URLs", widget=forms.Textarea(attrs={"rows": 2}))
-    filters = forms.Field(widget=URLFiltersWidget(source_selector="#id_urls", preview_url="/preview/", catalog_url="/presets/"))
-
-    def clean_filters(self):
-        rules = self.cleaned_data["filters"]
-        errors = url_rule_errors(rules["allowlist"], rules["denylist"], presets=PRESETS)
-        if errors:
-            raise forms.ValidationError([e["message"] for e in errors])
-        return rules
+    filters = URLFiltersField(
+        widget=URLFiltersWidget(source_selector="#id_urls", preview_url="/preview/", catalog_url="/presets/"),
+        presets=PRESETS,
+    )
 
 
 @login_required

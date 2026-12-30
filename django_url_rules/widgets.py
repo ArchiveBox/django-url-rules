@@ -1,3 +1,4 @@
+import re
 from typing import ClassVar
 
 from django import forms
@@ -7,6 +8,9 @@ class URLFiltersWidget(forms.Widget):
     """Render URL allowlist / denylist controls with same-domain autofill."""
 
     template_name = "django_url_rules/url_filters.html"
+
+    allowlist_label = "Limit to"
+    toggles = ("same_domain_only", "subpaths_only")
 
     class Media:
         css: ClassVar = {"all": ["django_url_rules/url-rules.css"]}
@@ -32,16 +36,16 @@ class URLFiltersWidget(forms.Widget):
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         value = value if isinstance(value, dict) else {}
-        widget_id = context["widget"]["attrs"].get("id", name)
-        labels = {"allowlist": "Limit to", "denylist": "Always exclude"}
+        widget_id = re.sub(r"[^A-Za-z0-9_]", "_", str(context["widget"]["attrs"].get("id", name))) or name
+        labels = {"allowlist": self.allowlist_label, "denylist": "Always exclude"}
         context.update(
             widget_id=widget_id,
             source_selector=self.source_selector if self.auto_update_allowlist else None,
             collapse_patterns=self.collapse_patterns,
             preview_url=self.preview_url,
             catalog_url=self.catalog_url,
-            same_domain_only=value.get("same_domain_only"),
-            subpaths_only=value.get("subpaths_only"),
+            show_toggles=bool(self.source_selector),
+            **{key: value.get(key) for key in self.toggles},
             fields=[
                 {
                     "key": f"URL_{key.upper()}",
@@ -60,6 +64,5 @@ class URLFiltersWidget(forms.Widget):
         return {
             "allowlist": data.get(f"{name}_allowlist", ""),
             "denylist": data.get(f"{name}_denylist", ""),
-            "same_domain_only": data.get(f"{name}_same_domain_only") in ("1", "on", "true"),
-            "subpaths_only": data.get(f"{name}_subpaths_only") in ("1", "on", "true"),
+            **{key: data.get(f"{name}_{key}") in ("1", "on", "true") for key in self.toggles},
         }

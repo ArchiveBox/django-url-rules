@@ -1,4 +1,5 @@
 import hashlib
+import json
 import re
 from urllib.parse import urlparse, urlsplit
 
@@ -124,3 +125,113 @@ def matches_url_preset(url: str, key: str, presets, normalize_host=None) -> bool
                 break
             suffix = suffix.partition(".")[2]
     return False
+
+
+def extract_url_line(line):
+    line = str(line or "").strip()
+    if not line or line.startswith("#"):
+        return ""
+    if line.startswith("{"):
+        try:
+            return str(json.loads(line).get("url", "")).strip()
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return ""
+    return line
+
+
+# Keep these patterns byte-for-byte identical to the browser. The checkbox
+# state is inferred from the saved allowlist, including its exact escaping.
+def regex_escape(text):
+    escaped = ""
+    for char in str(text or ""):
+        escaped += f"\\{char}" if char in r".*+?^${}()|[]\\" else char
+    return escaped
+
+
+def generated_host_allowlist(urls):
+    seen = set()
+    domains = []
+    for raw_line in str(urls or "").splitlines():
+        url = extract_url_line(raw_line)
+        if not url:
+            continue
+        parsed = urlparse(url)
+        domain = (parsed.hostname or "").lower()
+        # URL authorities include brackets around IPv6 literals, while
+        # urllib's hostname strips them; match the actual URL spelling.
+        domain = f"[{domain}]" if ":" in domain else domain
+        if not domain or domain in seen:
+            continue
+        seen.add(domain)
+        domains.append(domain)
+    if not domains:
+        return ""
+    return "^https?://(" + "|".join(regex_escape(domain) for domain in domains) + ")([:/]|$)"
+
+
+def subpath_prefix(pathname):
+    path = str(pathname or "/")
+    while "//" in path:
+        path = path.replace("//", "/")
+    if not path or path == "/":
+        return "/"
+    if path.endswith("/"):
+        return path
+    last_slash = path.rfind("/")
+    last_part = path[last_slash + 1 :]
+    if "." in last_part:
+        return path[: last_slash + 1] or "/"
+    return path
+
+
+def parsed_host_and_port(parsed):
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return ""
+    try:
+        port = parsed.port
+    except ValueError:
+        port = None
+    return f"{host}:{port}" if port is not None else host
+
+
+def generated_subpath_allowlist(urls):
+    seen = set()
+    paths = []
+    for raw_line in str(urls or "").splitlines():
+        url = extract_url_line(raw_line)
+        if not url:
+            continue
+        parsed = urlparse(url)
+        domain = (parsed.hostname or "").lower()
+        if domain:
+            seen.add(domain)
+        host = parsed_host_and_port(parsed)
+        path = subpath_prefix(parsed.path)
+        path_key = f"{host}{path}"
+        if not host or path_key in seen:
+            continue
+        seen.add(path_key)
+        paths.append((host, path))
+    if not paths:
+        return ""
+    patterns = []
+    for host, path in paths:
+        if path == "/":
+            patterns.append(f"^https?://{regex_escape(host)}([/?#]|$)")
+        elif path.endswith("/"):
+            patterns.append(f"^https?://{regex_escape(host)}{regex_escape(path)}")
+        else:
+            patterns.append(f"^https?://{regex_escape(host)}{regex_escape(path)}([/?#]|$)")
+    return "\n".join(patterns)
+
+
+def derive_filter_toggles(urls, allowlist):
+    normalized_allowlist = "\n".join(split_filter_patterns(allowlist))
+    if not normalized_allowlist:
+        return {"same_domain_only": False, "subpaths_only": False}
+    if normalized_allowlist == generated_subpath_allowlist(urls):
+        return {"same_domain_only": True, "subpaths_only": True}
+    if normalized_allowlist == generated_host_allowlist(urls):
+        return {"same_domain_only": True, "subpaths_only": False}
+    return {"same_domain_only": False, "subpaths_only": False}
