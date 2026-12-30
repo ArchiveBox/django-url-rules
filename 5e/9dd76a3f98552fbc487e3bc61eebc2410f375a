@@ -1,0 +1,29 @@
+django_url_filters/filters.py
+  s_4d5480e7cb9b7a::t_92dd3ac8bcabe9 48,54,81,83,87,92,102-103,106-111
+django_url_filters/rule_views.py
+  s_4d5480e7cb9b7a::t_8166ba47f43f87 73,87-91,99-101
+django_url_filters/static/django_url_filters/url-rules.js
+  s_4d5480e7cb9b7a::t_eaac752d284826 226,264,271-272,301-304,367-368,373,413
+django_url_filters/templates/django_url_filters/url_filters.html
+  s_4d5480e7cb9b7a::t_9f553e741e6068 10,16,26
+django_url_filters/templates/django_url_filters/url_rules_control.html
+  s_4d5480e7cb9b7a::t_0586ee154fc715 1,12,26
+tests/test_url_filters.py
+  s_4d5480e7cb9b7a::t_cf13a22cacb237 2,25-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5e9dd76a3f98552fbc487e3bc61eebc2410f375a",
+  "prompts": {},
+  "sessions": {
+    "s_4d5480e7cb9b7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5b7-d087-7771-acaf-9a46e7b66d73",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
