@@ -1,0 +1,42 @@
+django_url_rules/rule_views.py
+  s_d71044dcd6ecd6::t_a86a8be287d0c9 77,80
+  s_4d5480e7cb9b7a::t_87892ec3818356 16,54,76,78-79
+  s_d71044dcd6ecd6::t_4d47af87ad87ae 17
+django_url_rules/widgets.py
+  s_4d5480e7cb9b7a::t_87892ec3818356 8,10-11
+  s_d71044dcd6ecd6::t_a86a8be287d0c9 9,12
+README.md
+  s_d71044dcd6ecd6::t_a592ee876457d9 99,105,107-108,110,119-121,125,132,134-135,148,150-151
+  s_d71044dcd6ecd6::t_d5661090568e27 124,139,155-156
+  s_d71044dcd6ecd6::t_79869a1739d781 96-98,100-104,106,109,111-115,118,122-123,126-129,131,133,136-138,140-147,149,152-154,157-158
+  s_d71044dcd6ecd6::t_d5f020f8a27aea 116-117,130
+django_url_rules/filters.py
+  s_4d5480e7cb9b7a::t_87892ec3818356 33,53,103-106,124,133,188,236,268
+  s_d71044dcd6ecd6::t_2b1d07d6a03250 101-102
+django_url_rules/fields.py
+  s_4d5480e7cb9b7a::t_87892ec3818356 9-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2d39258bb46cddb041ff74feac3d88e7fd50f08",
+  "prompts": {},
+  "sessions": {
+    "s_4d5480e7cb9b7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5b7-d087-7771-acaf-9a46e7b66d73",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    },
+    "s_d71044dcd6ecd6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c914-4860-70e0-94b0-24e00c70df5f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
