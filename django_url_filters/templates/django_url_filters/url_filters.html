@@ -1,0 +1,26 @@
+<div id="{{ widget_id }}_container" class="url-filters-widget"{% if source_selector %} data-source-selector="{{ source_selector }}"{% endif %}>
+    <input type="hidden" name="{{ widget.name }}" value="">
+    {% if collapse_patterns %}<details class="url-filter-patterns"><summary>URL filters</summary>{% endif %}
+    <div class="url-filters-grid">
+        {% for field in fields %}
+        <div class="url-filters-column">
+            <div class="url-filter-label-row">
+                <label for="{{ field.input_id }}" class="url-filter-label"><span class="url-filter-label-main">{{ field.label }}</span></label>
+            </div>
+            {% include "django_url_filters/url_rules_control.html" %}
+        </div>
+        {% endfor %}
+    </div>
+    <div class="help-text">One regex or domain per line. If a URL matches both lists, it’s excluded.</div>
+    {% if collapse_patterns %}</details>{% endif %}
+    {% if source_selector %}
+    <label class="url-filters-toggle" for="{{ widget_id }}_same_domain_only">
+        <input type="checkbox" id="{{ widget_id }}_same_domain_only" name="{{ widget.name }}_same_domain_only" value="1"{% if same_domain_only %} checked{% endif %}>
+        <span>Same domain only</span>
+    </label>
+    <label class="url-filters-toggle" for="{{ widget_id }}_subpaths_only">
+        <input type="checkbox" id="{{ widget_id }}_subpaths_only" name="{{ widget.name }}_subpaths_only" value="1"{% if subpaths_only %} checked{% endif %}>
+        <span>Subpaths only</span>
+    </label>
+    {% endif %}
+</div>

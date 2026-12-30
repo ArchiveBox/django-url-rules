@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>URL filters</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{ form.media }}
+  <style>
+    body { margin: 1.5rem; font: 14px system-ui, sans-serif; color: #142d29; }
+    h1 { font-size: 1.35rem; margin: 0 0 .75rem; }
+    label[for="id_urls"] { font-weight: 600; }
+    #id_urls { width: 100%; box-sizing: border-box; border-radius: 6px; border: 1px solid #d5d6dc; font: inherit; padding: 6px 9px; margin: .5rem 0 1rem; }
+    button[type=submit] { font: inherit; border-radius: 5px; padding: .45rem 1rem; background: #146646; color: white; border: 0; margin-top: .75rem; }
+  </style>
+</head>
+<body>
+  <h1>URL filters</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.urls.label_tag }} {{ form.urls }} {{ form.urls.errors }}
+    {{ form.filters }} {{ form.filters.errors }}
+    <button type="submit">Validate rules</button>
+    {% if valid %}<output style="margin-left: .5rem">Valid rules</output>{% endif %}
+  </form>
+</body>
+</html>

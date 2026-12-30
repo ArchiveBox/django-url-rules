@@ -1,0 +1,37 @@
+<div class="config-url-rules" data-preview-url="{{ preview_url }}"{% if field.default_denylist != None %} data-default-denylist="{{ field.default_denylist }}"{% endif %}>
+    <div class="config-rule-editor">
+        <div role="tablist" aria-label="{{ field.label }}">
+            <button type="button" role="tab" aria-selected="true">Normal</button>
+            <button type="button" role="tab" aria-selected="false" tabindex="-1">Regex</button>
+        </div>
+        <div role="tabpanel" class="config-rule-builder">
+            <textarea data-rule-entries rows="4" spellcheck="false" aria-label="Domains or URLs for {{ field.label }}" placeholder="djangoproject.com&#10;*.wikipedia.org&#10;github.com/django/*"></textarea>
+            <span class="config-rule-caption">One site or URL per line.</span>
+        </div>
+        <div role="tabpanel" class="regex-panel" hidden>
+            <textarea class="config-rule-raw" data-config-key="{{ field.key }}" name="{{ field.input_name }}"{% if field.input_id %} id="{{ field.input_id }}"{% endif %} hidden>{{ field.value }}</textarea>
+            <textarea data-rule-regex{% if not field.input_id %} id="id_{{ field.input_name }}"{% endif %} aria-label="{{ field.label }} regex rules" rows="4" spellcheck="false"{% if field.description %} aria-describedby="help_{{ field.input_name }}"{% endif %}></textarea>
+            <span class="config-rule-caption">One regex or domain per line.</span>
+        </div>
+        <div class="config-rule-chips"></div>
+        {% if preview_url %}
+        <details class="config-rule-preview">
+            <summary>Test URLs</summary>
+            <textarea data-rule-urls rows="3" aria-label="URLs to test against {{ field.label }}" placeholder="https://docs.djangoproject.com/"></textarea>
+            <button type="button" data-rule-action="preview">Test URLs</button>
+            <ul class="config-rule-results" aria-live="polite"></ul>
+        </details>
+        {% endif %}
+        <div class="config-rule-message" role="status"></div>
+    </div>
+    {% if catalog_url %}
+    <div class="config-rule-presets" data-catalog="{{ catalog_url }}" role="group" aria-label="Presets for {{ field.label }}">
+        <div class="config-preset-header">
+            <strong>Presets</strong>
+            <button type="button" data-preset-defaults>Use defaults</button>
+        </div>
+        <input type="search" placeholder="Find a preset or site" aria-label="Find presets for {{ field.label }}" autocomplete="off">
+        <div class="config-preset-list"></div>
+    </div>
+    {% endif %}
+</div>

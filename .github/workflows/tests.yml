@@ -1,0 +1,40 @@
+name: Run Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8
+        with:
+          python-version: ${{ matrix.python }}
+      - run: |
+          uv sync --locked --no-install-project
+          uv run --no-sync ruff check
+          uv run --no-sync ruff format --check
+          uv build
+      - name: Test the installed wheel in Chromium
+        env:
+          SCREENSHOT_DIR: screenshots
+        run: |
+          uv run --no-sync playwright install --with-deps --only-shell chromium
+          uv run --no-sync --with dist/*.whl python -I -m pytest -xq
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: matrix.python == '3.14'
+        with:
+          name: screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
