@@ -45,13 +45,13 @@ def split_filter_patterns(value) -> list[str]:
     return patterns
 
 
-def _pattern_matches_url(url: str, pattern: str, presets) -> bool:
+def _pattern_matches_url(url: str, pattern: str, presets, normalize_host=None) -> bool:
     normalized_pattern = str(pattern or "").strip()
     if not normalized_pattern:
         return False
 
     if normalized_pattern.startswith("preset:"):
-        return matches_url_preset(url, normalized_pattern.removeprefix("preset:"), presets)
+        return matches_url_preset(url, normalized_pattern.removeprefix("preset:"), presets, normalize_host)
 
     if re.fullmatch(r"[\w.*:-]+", normalized_pattern):
         wildcard_only_subdomains = normalized_pattern.startswith("*.")
@@ -78,18 +78,18 @@ def _pattern_matches_url(url: str, pattern: str, presets) -> bool:
         return False
 
 
-def url_passes_compiled_filters(url: str, *, allowlist: list[str], denylist: list[str], presets=None) -> bool:
+def url_passes_compiled_filters(url: str, *, allowlist: list[str], denylist: list[str], presets=None, normalize_host=None) -> bool:
     for pattern in denylist:
-        if _pattern_matches_url(url, pattern, presets):
+        if _pattern_matches_url(url, pattern, presets, normalize_host):
             return False
 
     if allowlist:
-        return any(_pattern_matches_url(url, pattern, presets) for pattern in allowlist)
+        return any(_pattern_matches_url(url, pattern, presets, normalize_host) for pattern in allowlist)
 
     return True
 
 
-def matches_url_preset(url: str, key: str, presets) -> bool:
+def matches_url_preset(url: str, key: str, presets, normalize_host=None) -> bool:
     if not presets or key not in presets:
         return False
     try:
@@ -99,12 +99,16 @@ def matches_url_preset(url: str, key: str, presets) -> bool:
         host = parts.hostname.removesuffix(".").encode("idna").decode("ascii")
     except ValueError:
         return False
+    if normalize_host:
+        host = normalize_host(host)
     route = (parts.path or "/") + ("?" + parts.query if parts.query else "") + ("#" + parts.fragment if parts.fragment else "")
     for rule in presets[key]["rules"]:
-        if (regex := rule.get("route")) and not re.search(
-            regex["source"], route, re.ASCII | (re.IGNORECASE if "i" in regex["flags"] else 0)
-        ):
-            continue
+        if regex := rule.get("route"):
+            # A long-lived catalog can precompile route expressions once.
+            if not isinstance(regex, re.Pattern):
+                regex = re.compile(regex["source"], re.ASCII | (re.IGNORECASE if "i" in regex["flags"] else 0))
+            if not regex.search(route):
+                continue
         hosts = rule["hosts"]
         if not hosts:
             return True

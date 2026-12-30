@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 from secrets import token_urlsafe
 
@@ -19,6 +20,27 @@ def test_domains():
         "https://docs.djangoproject.com/", allowlist=["*.djangoproject.com"], denylist=["docs.djangoproject.com"]
     )
     assert url_passes_compiled_filters("https://www.python.org/", allowlist=[], denylist=[])
+
+
+def test_url_presets_match_hosts_and_routes_with_deny_precedence():
+    presets = {
+        "django": {"rules": [{"hosts": ["djangoproject.com"], "subdomains": False, "route": re.compile("^/en/")}]},
+        "admin": {"rules": [{"hosts": [], "route": {"source": "/admin/", "flags": "i"}}]},
+    }
+
+    def allowed(url):
+        return url_passes_compiled_filters(
+            url,
+            allowlist=["preset:django"],
+            denylist=["preset:admin"],
+            presets=presets,
+            normalize_host=lambda host: host.removeprefix("docs."),
+        )
+
+    assert allowed("https://docs.djangoproject.com/en/5.2/")
+    assert not allowed("https://docs.djangoproject.com/en/5.2/ref/contrib/admin/")
+    assert not allowed("https://docs.djangoproject.com/fr/5.2/")
+    assert not allowed("https://www.djangoproject.com/en/5.2/")
 
 
 def test_preview(admin_client, client):

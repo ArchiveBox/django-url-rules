@@ -7,13 +7,13 @@
             <div class="url-filter-label-row">
                 <label for="{{ field.input_id }}" class="url-filter-label"><span class="url-filter-label-main">{{ field.label }}</span></label>
             </div>
-            {% include "django_url_filters/url_rules_control.html" %}
+            {% include control_template|default:"django_url_filters/url_rules_control.html" %}
         </div>
         {% endfor %}
     </div>
     <div class="help-text">One regex or domain per line. If a URL matches both lists, it’s excluded.</div>
     {% if collapse_patterns %}</details>{% endif %}
-    {% if source_selector %}
+    {% if source_selector or show_toggles %}
     <label class="url-filters-toggle" for="{{ widget_id }}_same_domain_only">
         <input type="checkbox" id="{{ widget_id }}_same_domain_only" name="{{ widget.name }}_same_domain_only" value="1"{% if same_domain_only %} checked{% endif %}>
         <span>Same domain only</span>
@@ -23,4 +23,5 @@
         <span>Subpaths only</span>
     </label>
     {% endif %}
+    {% block extra_toggles %}{% endblock %}
 </div>

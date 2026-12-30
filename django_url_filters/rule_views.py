@@ -70,7 +70,7 @@ def url_rule_errors(allowlist, denylist, *, presets=None) -> list[dict[str, str]
 @never_cache
 @csrf_protect
 @require_POST
-def url_rules_preview(request, *, presets=None, default_denylist=""):
+def url_rules_preview(request, *, presets=None, default_denylist="", get_denylist=None, normalize_host=None):
     # Only administrators can submit arbitrary regexes for server-side evaluation.
     user = request.user
     if not (user.is_authenticated and user.is_active and user.is_superuser):
@@ -84,18 +84,21 @@ def url_rules_preview(request, *, presets=None, default_denylist=""):
                 raise TypeError(f"{key} must be text.")
         if "entries" in payload:
             return JsonResponse({"generated": compose_url_rules(payload["entries"], payload.get("mode", "domain"))})
+        if get_denylist:
+            denylist = get_denylist(payload)
+        else:
+            defaults = payload.get("default_denylist", default_denylist)
+            denylist = split_filter_patterns(defaults) + split_filter_patterns(payload.get("denylist", ""))
     except (ValueError, TypeError) as error:
         return JsonResponse({"error": str(error)}, status=400)
 
     allowlist = split_filter_patterns(payload.get("allowlist", ""))
-    defaults = payload.get("default_denylist", default_denylist)
-    denylist = split_filter_patterns(defaults) + split_filter_patterns(payload.get("denylist", ""))
     errors = url_rule_errors(allowlist, denylist, presets=presets)
     results = []
     for url in split_filter_patterns(payload.get("urls", "")):
-        allow_matches = [pattern for pattern in allowlist if _pattern_matches_url(url, pattern, presets)]
-        deny_matches = [pattern for pattern in denylist if _pattern_matches_url(url, pattern, presets)]
-        allowed = url_passes_compiled_filters(url, allowlist=allowlist, denylist=denylist, presets=presets)
+        allow_matches = [pattern for pattern in allowlist if _pattern_matches_url(url, pattern, presets, normalize_host)]
+        deny_matches = [pattern for pattern in denylist if _pattern_matches_url(url, pattern, presets, normalize_host)]
+        allowed = url_passes_compiled_filters(url, allowlist=allowlist, denylist=denylist, presets=presets, normalize_host=normalize_host)
         results.append(
             {
                 "url": url,

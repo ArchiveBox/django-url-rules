@@ -1,4 +1,4 @@
-<div class="config-url-rules" data-preview-url="{{ preview_url }}"{% if field.default_denylist != None %} data-default-denylist="{{ field.default_denylist }}"{% endif %}>
+<div class="config-url-rules" data-preview-url="{{ preview_url|default:'' }}"{% if field.default_denylist != None %} data-default-denylist="{{ field.default_denylist }}"{% endif %}>
     <div class="config-rule-editor">
         <div role="tablist" aria-label="{{ field.label }}">
             <button type="button" role="tab" aria-selected="true">Normal</button>
@@ -9,7 +9,7 @@
             <span class="config-rule-caption">One site or URL per line.</span>
         </div>
         <div role="tabpanel" class="regex-panel" hidden>
-            <textarea class="config-rule-raw" data-config-key="{{ field.key }}" name="{{ field.input_name }}"{% if field.input_id %} id="{{ field.input_id }}"{% endif %} hidden>{{ field.value }}</textarea>
+            <textarea class="{% if input_class %}{{ input_class }} {% endif %}config-rule-raw" data-config-key="{{ field.key }}" name="{{ field.input_name }}"{% if field.input_id %} id="{{ field.input_id }}"{% endif %} hidden>{{ field.value }}</textarea>
             <textarea data-rule-regex{% if not field.input_id %} id="id_{{ field.input_name }}"{% endif %} aria-label="{{ field.label }} regex rules" rows="4" spellcheck="false"{% if field.description %} aria-describedby="help_{{ field.input_name }}"{% endif %}></textarea>
             <span class="config-rule-caption">One regex or domain per line.</span>
         </div>
@@ -23,6 +23,7 @@
         </details>
         {% endif %}
         <div class="config-rule-message" role="status"></div>
+        {% block editor_footer %}{% endblock %}
     </div>
     {% if catalog_url %}
     <div class="config-rule-presets" data-catalog="{{ catalog_url }}" role="group" aria-label="Presets for {{ field.label }}">
