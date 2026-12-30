@@ -113,3 +113,23 @@ def test_url_filters(live_server, admin_user):
         page.get_by_role("button", name="Validate rules").click()
         expect(page.locator(".errorlist")).to_contain_text("unterminated character set")
         browser.close()
+
+
+def test_url_rule_composer_uses_filter_semantics(admin_client):
+    def post(**payload):
+        response = admin_client.post("/preview/", payload, content_type="application/json")
+        assert response.status_code == 200
+        return response.json()
+
+    # A bare domain also matches subdomains, while a literal path keeps its case.
+    result = post(
+        allowlist="github.com",
+        denylist="/Django",
+        urls="https://docs.github.com/\nhttps://github.com/Django\nhttps://github.com/django\nhttps://www.djangoproject.com/",
+    )
+    assert [row["allowed"] for row in result["results"]] == [True, False, True, False]
+    assert result["results"][1]["reason"] == "denylist"
+    assert result["results"][1]["deny_matches"] == ["/Django"]
+    generated = post(entries="github.com/django", mode="path")["generated"]
+    result = post(allowlist=generated, urls="https://github.com/django?tab=repositories\nhttps://github.com/Django")
+    assert [row["allowed"] for row in result["results"]] == [True, False]

@@ -286,7 +286,7 @@
                 item.title = matches.length ? matches.join('\n') : row.allowed ? 'All URLs' : 'Outside scope';
                 results.append(item);
             }
-            message.textContent = data.errors.map(error => `${error.field === 'allowlist' ? 'Limit crawl to' : 'Always exclude'}: ${error.pattern} — ${error.message}`).join('\n');
+            message.textContent = data.errors.map(error => `${error.field === 'allowlist' ? 'Limit to' : 'Always exclude'}: ${error.pattern} — ${error.message}`).join('\n');
         } catch (error) {
             message.textContent = error.message;
         } finally {

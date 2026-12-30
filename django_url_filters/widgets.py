@@ -33,7 +33,7 @@ class URLFiltersWidget(forms.Widget):
         context = super().get_context(name, value, attrs)
         value = value if isinstance(value, dict) else {}
         widget_id = context["widget"]["attrs"].get("id", name)
-        labels = {"allowlist": "Limit crawl to", "denylist": "Always exclude"}
+        labels = {"allowlist": "Limit to", "denylist": "Always exclude"}
         context.update(
             widget_id=widget_id,
             source_selector=self.source_selector if self.auto_update_allowlist else None,
