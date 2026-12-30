@@ -1,5 +1,5 @@
 [project]
-name = "django-url-filters"
+name = "django-url-rules"
 version = "0.1.0"
 description = "URL allowlist and denylist editor with domain, path and regex previews for Django forms"
 readme = "README.md"
@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.urls]
-Source = "https://github.com/ArchiveBox/django-url-filters"
+Source = "https://github.com/ArchiveBox/django-url-rules"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff", "pytest-django", "playwright"]

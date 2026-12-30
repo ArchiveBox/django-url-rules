@@ -5,8 +5,8 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import path
 
-from django_url_filters.rule_views import url_rule_errors, url_rules_preview
-from django_url_filters.widgets import URLFiltersWidget
+from django_url_rules.rule_views import url_rule_errors, url_rules_preview
+from django_url_rules.widgets import URLFiltersWidget
 
 PRESETS = {
     "pypi": {"title": "PyPI", "rules": [{"hosts": ["pypi.org"], "subdomains": True}]},

@@ -6,9 +6,9 @@ from secrets import token_urlsafe
 from django.test import Client
 from playwright.sync_api import expect, sync_playwright
 
-from django_url_filters.filters import normalize_domain, split_filter_patterns, url_passes_compiled_filters
-from django_url_filters.rule_views import compose_url_rules
-from django_url_filters.widgets import URLFiltersWidget
+from django_url_rules.filters import normalize_domain, split_filter_patterns, url_passes_compiled_filters
+from django_url_rules.rule_views import compose_url_rules
+from django_url_rules.widgets import URLFiltersWidget
 
 
 def test_domains():

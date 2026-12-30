@@ -7,7 +7,7 @@
             <div class="url-filter-label-row">
                 <label for="{{ field.input_id }}" class="url-filter-label"><span class="url-filter-label-main">{{ field.label }}</span></label>
             </div>
-            {% include control_template|default:"django_url_filters/url_rules_control.html" %}
+            {% include control_template|default:"django_url_rules/url_rules_control.html" %}
         </div>
         {% endfor %}
     </div>

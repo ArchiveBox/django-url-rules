@@ -6,11 +6,11 @@ from django import forms
 class URLFiltersWidget(forms.Widget):
     """Render URL allowlist / denylist controls with same-domain autofill."""
 
-    template_name = "django_url_filters/url_filters.html"
+    template_name = "django_url_rules/url_filters.html"
 
     class Media:
-        css: ClassVar = {"all": ["django_url_filters/url-rules.css"]}
-        js: ClassVar = ["django_url_filters/url-rules.js"]
+        css: ClassVar = {"all": ["django_url_rules/url-rules.css"]}
+        js: ClassVar = ["django_url_rules/url-rules.js"]
 
     def __init__(
         self,

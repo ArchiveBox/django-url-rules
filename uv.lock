@@ -59,7 +59,7 @@ wheels = [
 ]
 
 [[package]]
-name = "django-url-filters"
+name = "django-url-rules"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

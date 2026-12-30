@@ -1,6 +1,6 @@
-# django-url-filters
+# django-url-rules
 
-[![Tests](https://github.com/ArchiveBox/django-url-filters/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ArchiveBox/django-url-filters/actions/workflows/tests.yml)
+[![Tests](https://github.com/ArchiveBox/django-url-rules/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ArchiveBox/django-url-rules/actions/workflows/tests.yml)
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
@@ -11,20 +11,20 @@
 1. **Install**
 
    ```sh
-   uv add git+https://github.com/ArchiveBox/django-url-filters.git
+   uv add git+https://github.com/ArchiveBox/django-url-rules.git
    ```
 
 2. **`settings.py`**
 
    ```python
-   INSTALLED_APPS += ["django_url_filters"]
+   INSTALLED_APPS += ["django_url_rules"]
    ```
 
 3. **`forms.py`**
 
    ```python
    from django import forms
-   from django_url_filters.widgets import URLFiltersWidget
+   from django_url_rules.widgets import URLFiltersWidget
 
 
    class URLForm(forms.Form):
@@ -51,7 +51,7 @@
 
    ```python
    from django.urls import path
-   from django_url_filters.rule_views import url_rules_preview
+   from django_url_rules.rule_views import url_rules_preview
 
    urlpatterns += [path("preview/", url_rules_preview)]
    ```
@@ -79,7 +79,9 @@ flowchart LR
 
    ```python
    widget = URLFiltersWidget(
-       source_selector="#id_urls", preview_url="/preview/", catalog_url="/presets/",
+       source_selector="#id_urls",
+       preview_url="/preview/",
+       catalog_url="/presets/",
    )
    ```
 
