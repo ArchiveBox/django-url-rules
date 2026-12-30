@@ -4,15 +4,57 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🔗 Suppose you’re collecting links for a Django reading list. You want the documentation, the source code and the package page on PyPI. How do you keep the GitHub repository and skip its long list of proposed changes?
-
-For a handful of links, delete the unwanted ones by hand. For a list that gets new links every day, let the person maintaining it set two rules in a web form. **Limit to** is the allowlist of addresses to keep. **Always exclude** is the denylist of exceptions and wins when an address matches both.
+🔗 Choose which URLs to keep with a Django form. Use domains, paths or regular expressions to filter incoming links and preview matches before saving. **Limit to** selects allowed addresses. **Always exclude** takes priority when both lists match.
 
 ![URL filters with domain rules, paths and optional presets](docs/images/rules.png)
 
-```sh
-uv add git+https://github.com/ArchiveBox/django-url-filters.git
-```
+1. **Install**
+
+   ```sh
+   uv add git+https://github.com/ArchiveBox/django-url-filters.git
+   ```
+
+2. **`settings.py`**
+
+   ```python
+   INSTALLED_APPS += ["django_url_filters"]
+   ```
+
+3. **`forms.py`**
+
+   ```python
+   from django import forms
+   from django_url_filters.widgets import URLFiltersWidget
+
+
+   class URLForm(forms.Form):
+       urls = forms.CharField(label="URLs", widget=forms.Textarea)
+       filters = forms.Field(
+           widget=URLFiltersWidget(source_selector="#id_urls", preview_url="/preview/"),
+       )
+   ```
+
+4. **[Form template](tests/templates/filters.html)**
+
+   ```html
+   {{ form.media }}
+   <form method="post">
+     {% csrf_token %}
+     {{ form.urls }}
+     {{ form.filters }}
+     {{ form.errors }}
+     <button type="submit">Save filters</button>
+   </form>
+   ```
+
+5. **`urls.py` · optional preview**
+
+   ```python
+   from django.urls import path
+   from django_url_filters.rule_views import url_rules_preview
+
+   urlpatterns += [path("preview/", url_rules_preview)]
+   ```
 
 ```mermaid
 flowchart LR
@@ -23,39 +65,25 @@ flowchart LR
     D -->|No| C
 ```
 
-Add `"django_url_filters"` to `INSTALLED_APPS` in your Django project’s `settings.py`. A widget is the control people use to edit a form field. Here the widget reads the URLs from the text box identified by `#id_urls`.
-
-```python
-from django import forms
-from django_url_filters.widgets import URLFiltersWidget
-
-
-class URLForm(forms.Form):
-    urls = forms.CharField(label="URLs", widget=forms.Textarea)
-    filters = forms.Field(
-        widget=URLFiltersWidget(source_selector="#id_urls", preview_url="/preview/"),
-    )
-```
-
-In the [page template](tests/templates/filters.html), include `{{ form.media }}` for the styles and scripts. Put Django’s request protection token `{% csrf_token %}`, `{{ form.urls }}` and `{{ form.filters }}` inside the form.
-
-**Same domain only** limits matches to the listed sites. Check **Subpaths only** to narrow the documentation to version 5.2 and GitHub to the Django repository. The **Regex** tab shows the regular expressions, or text patterns, generated from those URLs.
+- `source_selector` identifies the text box containing the starting URLs.
+- **Same domain only** and **Subpaths only** generate patterns from those URLs. **Regex** lets people edit the patterns directly.
+- **Test URLs** checks addresses without fetching them. The preview requires an active Django superuser.
 
 ![The two checked options generate one pattern for the documentation and one for the repository](docs/images/subpaths.png)
 
-Connect **Test URLs** to the preview function in your project’s `urls.py`. An active Django superuser can check which addresses match without visiting the sites.
-
-```python
-from django.urls import path
-from django_url_filters.rule_views import url_rules_preview
-
-urlpatterns = [path("preview/", url_rules_preview)]
-```
-
-The reading list below accepts the Django docs and the PyPI package page. The rule for `/pulls` excludes the list of proposed changes even though the repository itself matches.
+`form.cleaned_data["filters"]` contains the multiline `allowlist` and `denylist` strings plus the `same_domain_only` and `subpaths_only` checkbox values. An empty allowlist accepts any URL the denylist permits.
 
 ![Testing the Django docs, GitHub pull requests and PyPI package page](docs/images/preview.png)
 
-After validation, `form.cleaned_data["filters"]` holds the multiline `allowlist` and `denylist` strings and both checkbox values. The lists start empty. The [example form](tests/urls.py) checks the patterns with `url_rule_errors` and supplies the optional presets shown above. To offer your own, pass `catalog_url` and return `urlPresets`, `presetSources`, `defaultInclusions` and `defaultExclusions`. The last two lists control **Use defaults**. Pass the same `urlPresets` mapping to the preview as `presets`.
+1. **Optional [preset catalog](tests/urls.py) · `forms.py`**
 
-For similar rules applied directly in Python, [Scrapy on PyPI](https://pypi.org/project/Scrapy/) ([GitHub](https://github.com/scrapy/scrapy)) documents how its [link extractor](https://docs.scrapy.org/en/latest/topics/link-extractors.html) includes and excludes links. ArchiveBox supplies its own [site presets](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/config/url_presets.py) and [rule preview](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/config/rule_views.py) so administrators can check which links to save.
+   ```python
+   widget = URLFiltersWidget(
+       source_selector="#id_urls", preview_url="/preview/", catalog_url="/presets/",
+   )
+   ```
+
+- The catalog returns `urlPresets`, `presetSources`, `defaultInclusions` and `defaultExclusions`. The last two lists control **Use defaults**.
+- The preview and `url_rule_errors` validation accept the same `urlPresets` mapping as `presets`.
+
+[Scrapy link extractor](https://docs.scrapy.org/en/latest/topics/link-extractors.html) · [ArchiveBox presets](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/config/url_presets.py) · [Rule preview](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/config/rule_views.py) · Scrapy ([PyPI](https://pypi.org/project/Scrapy/), [GitHub](https://github.com/scrapy/scrapy))
