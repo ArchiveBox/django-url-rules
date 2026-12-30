@@ -1,6 +1,7 @@
 // One fetch per catalog. Each editor still has exactly one submitted multiline
 // field, shared by the preset switches, regex edits, drafts and Test URLs.
 (() => {
+    const rules = window.URLRules ??= {};
     document.addEventListener('DOMContentLoaded', () => {
         const catalogs = new Map();
         for (const widget of document.querySelectorAll('.config-url-rules')) {
@@ -49,7 +50,7 @@
     function entryFor(pattern) {
         // Existing bare domains and wildcards keep their native matching semantics.
         if (pattern.startsWith('preset:')) return null;
-        if (/^[\w.*:-]+$/.test(pattern)) return pattern;
+        if (rules.isSimpleFilterPattern(pattern)) return pattern;
         if (!pattern.startsWith('(?i:^https?://')) return null;
         let rest = pattern.slice('(?i:^https?://'.length);
         const nested = rest.startsWith(subdomains);
@@ -255,28 +256,141 @@
 
         update();
     }
+
+    function escapeRegex(text) {
+        return String(text || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function patternsForURL(url) {
+        let extension = '';
+        try {
+            extension = new URL(url).pathname.match(/(\.[A-Za-z0-9]{1,16})$/)?.[1].toLowerCase() || '';
+        } catch {
+            // Pasted URLs may be incomplete. An exact match is still possible.
+        }
+        return {
+            exactPattern: `^${escapeRegex(url)}$`,
+            domainPattern: normalizeDomain(url),
+            extension,
+            extensionPattern: extension ? `^https?://.+${escapeRegex(extension)}(?:[?#].*)?$` : '',
+        };
+    }
+
+    function normalizeDomain(value) {
+        let candidate = String(value || '').trim().toLowerCase();
+        if (!candidate) {
+            return '';
+        }
+        if (!candidate.includes('://') && !candidate.includes('/')) {
+            candidate = 'https://' + candidate.replace(/^\.+/, '');
+        }
+        try {
+            const parsed = new URL(candidate);
+            if (!parsed.hostname) {
+                return '';
+            }
+            return parsed.port ? `${parsed.hostname}_${parsed.port}` : parsed.hostname;
+        } catch (error) {
+            return '';
+        }
+    }
+
+    function patternMatchesURL(url, pattern) {
+        const normalizedPattern = String(pattern || '').trim();
+        if (!normalizedPattern || normalizedPattern.startsWith('preset:')) {
+            return false;
+        }
+
+        if (rules.isSimpleFilterPattern(normalizedPattern)) {
+            const wildcardOnlySubdomains = normalizedPattern.startsWith('*.');
+            const normalizedDomain = normalizeDomain(
+                wildcardOnlySubdomains ? normalizedPattern.slice(2) : normalizedPattern
+            );
+            const normalizedURLDomain = normalizeDomain(url);
+            if (!normalizedDomain || !normalizedURLDomain) {
+                return false;
+            }
+
+            const patternHost = normalizedDomain.split('_', 1)[0];
+            const urlHost = normalizedURLDomain.split('_', 1)[0];
+
+            if (wildcardOnlySubdomains) {
+                return urlHost.endsWith(`.${patternHost}`);
+            }
+            if (normalizedURLDomain === normalizedDomain) {
+                return true;
+            }
+            return urlHost === patternHost || urlHost.endsWith(`.${patternHost}`);
+        }
+
+        try {
+            return rules.compilePattern(normalizedPattern).test(url);
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function setFilterPatternEntry(field, pattern, add) {
+        if (!pattern) {
+            return;
+        }
+        const existingPatterns = rules.splitFilterPatterns(field.value);
+        const nextPatterns = add
+            ? (existingPatterns.includes(pattern) ? existingPatterns : [...existingPatterns, pattern])
+            : existingPatterns.filter(existingPattern => existingPattern !== pattern);
+        field.value = nextPatterns.join('\n');
+        field.dispatchEvent(new Event('input', {bubbles: true}));
+        field.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+
+    async function preview(widget, urls, signal) {
+        const form = widget.closest('form');
+        const scope = widget.closest('.url-filters-widget') || form;
+        const setting = key => scope.querySelector(`.config-rule-raw[data-config-key="${key}"]`)?.value || '';
+        const payload = {
+            allowlist: setting('URL_ALLOWLIST'), denylist: setting('URL_DENYLIST'),
+            default_denylist: widget.dataset.defaultDenylist, urls,
+        };
+        // A settings page can preview unsaved inherited rules from another control.
+        widget.dispatchEvent(new CustomEvent('url-rules-preview', {bubbles: true, detail: payload}));
+        if (!widget.dataset.previewUrl) {
+            // A form can offer local filters to users without permission to
+            // evaluate arbitrary expressions on the server.
+            const allow = rules.splitFilterPatterns(payload.allowlist);
+            const deny = [...rules.splitFilterPatterns(payload.default_denylist), ...rules.splitFilterPatterns(payload.denylist)];
+            const results = rules.splitFilterPatterns(urls).map(url => {
+                const allow_matches = allow.filter(pattern => patternMatchesURL(url, pattern));
+                const deny_matches = deny.filter(pattern => patternMatchesURL(url, pattern));
+                const reason = deny_matches.length ? 'denylist' : allow_matches.length ? 'allowlist' : allow.length ? 'not_allowlisted' : 'unrestricted';
+                return {url, allow_matches, deny_matches, reason, allowed: !deny_matches.length && (!allow.length || !!allow_matches.length)};
+            });
+            return {results, errors: []};
+        }
+        const csrf = form?.querySelector('[name="csrfmiddlewaretoken"]')?.value;
+        const response = await fetch(widget.dataset.previewUrl, {
+            method: 'POST', signal, credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf || ''},
+            body: JSON.stringify(payload),
+        });
+        if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Unable to test rules. Refresh this page and try again.');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Unable to update rules.');
+        return data;
+    }
+
+    Object.assign(rules, {preview, patternsForURL, setFilterPatternEntry});
+
     document.addEventListener('click', async event => {
         const button = event.target.closest('[data-rule-action]');
         if (!button) return;
         const widget = button.closest('.config-url-rules');
         if (!widget) return;
-        const form = widget.closest('form');
-        const scope = widget.closest('.url-filters-widget') || form;
         const message = widget.querySelector('.config-rule-message');
         const results = widget.querySelector('.config-rule-results');
-        const csrf = form?.querySelector('[name="csrfmiddlewaretoken"]')?.value;
-        const setting = key => scope.querySelector(`.config-rule-raw[data-config-key="${key}"]`)?.value || '';
-        const payload = {allowlist: setting('URL_ALLOWLIST'), denylist: setting('URL_DENYLIST'), urls: widget.querySelector('[data-rule-urls]').value};
-        payload.default_denylist = widget.dataset.defaultDenylist;
-        // A settings page can preview unsaved inherited rules from another control.
-        widget.dispatchEvent(new CustomEvent('url-rules-preview', {bubbles: true, detail: payload}));
         message.textContent = '';
         button.disabled = true;
         try {
-            const response = await fetch(widget.dataset.previewUrl, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf || ''}, body: JSON.stringify(payload)});
-            if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Unable to test rules. Refresh this page and try again.');
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'Unable to update rules.');
+            const data = await preview(widget, widget.querySelector('[data-rule-urls]').value);
             results.replaceChildren();
             for (const row of data.results) {
                 const item = document.createElement('li');
@@ -320,10 +434,6 @@
                 }
             }
             return trimmed;
-        }
-
-        function escapeRegex(text) {
-            return String(text || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         }
 
         function buildHostRegex(domains) {

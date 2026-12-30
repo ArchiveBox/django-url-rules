@@ -3,6 +3,8 @@ import json
 import re
 from urllib.parse import urlparse, urlsplit
 
+_DOMAIN_PATTERN = re.compile(r"[\w.*:-]+")
+
 
 def normalize_domain(value: str) -> str:
     candidate = (value or "").strip().lower()
@@ -46,6 +48,20 @@ def split_filter_patterns(value) -> list[str]:
     return patterns
 
 
+def compile_url_patterns(value: str, flags: int = 0) -> re.Pattern:
+    patterns = []
+    for pattern in split_filter_patterns(value):
+        # Each rule is independent. A leading (?i) is illegal after an
+        # alternation and must stay scoped to the line that supplied it.
+        if inline := re.match(r"^\(\?([aimsux]+)\)", pattern):
+            pattern = f"(?{inline[1]}:{pattern[inline.end() :]})"
+        elif _DOMAIN_PATTERN.fullmatch(pattern):
+            prefix = "+" if pattern.startswith("*.") else "*"
+            pattern = rf"^https?://(?:[^/?#:.]+\.){prefix}{re.escape(pattern.removeprefix('*.'))}(?::\d+)?(?:[/?#]|$)"
+        patterns.append(pattern)
+    return re.compile("|".join(patterns) or "(?!)", flags)
+
+
 def _pattern_matches_url(url: str, pattern: str, presets, normalize_host=None) -> bool:
     normalized_pattern = str(pattern or "").strip()
     if not normalized_pattern:
@@ -54,7 +70,7 @@ def _pattern_matches_url(url: str, pattern: str, presets, normalize_host=None) -
     if normalized_pattern.startswith("preset:"):
         return matches_url_preset(url, normalized_pattern.removeprefix("preset:"), presets, normalize_host)
 
-    if re.fullmatch(r"[\w.*:-]+", normalized_pattern):
+    if _DOMAIN_PATTERN.fullmatch(normalized_pattern):
         wildcard_only_subdomains = normalized_pattern.startswith("*.")
         normalized_domain = normalize_domain(
             normalized_pattern[2:] if wildcard_only_subdomains else normalized_pattern,
@@ -90,6 +106,21 @@ def url_passes_compiled_filters(url: str, *, allowlist: list[str], denylist: lis
     return True
 
 
+def _compile_route(route):
+    if isinstance(route, re.Pattern):
+        return route
+    return re.compile(route["source"], re.ASCII | (re.IGNORECASE if "i" in route["flags"] else 0))
+
+
+def compile_url_presets(presets):
+    """Prepare a long-lived catalog in place for repeated lookups."""
+    for preset in presets.values():
+        for rule in preset["rules"]:
+            rule["hosts"] = frozenset(rule["hosts"])
+            if route := rule.get("route"):
+                rule["route"] = _compile_route(route)
+
+
 def matches_url_preset(url: str, key: str, presets, normalize_host=None) -> bool:
     if not presets or key not in presets:
         return False
@@ -104,12 +135,8 @@ def matches_url_preset(url: str, key: str, presets, normalize_host=None) -> bool
         host = normalize_host(host)
     route = (parts.path or "/") + ("?" + parts.query if parts.query else "") + ("#" + parts.fragment if parts.fragment else "")
     for rule in presets[key]["rules"]:
-        if regex := rule.get("route"):
-            # A long-lived catalog can precompile route expressions once.
-            if not isinstance(regex, re.Pattern):
-                regex = re.compile(regex["source"], re.ASCII | (re.IGNORECASE if "i" in regex["flags"] else 0))
-            if not regex.search(route):
-                continue
+        if (regex := rule.get("route")) and not _compile_route(regex).search(route):
+            continue
         hosts = rule["hosts"]
         if not hosts:
             return True

@@ -9,7 +9,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 
-from .filters import _pattern_matches_url, split_filter_patterns, url_passes_compiled_filters
+from .filters import _DOMAIN_PATTERN, _pattern_matches_url, split_filter_patterns
 
 
 def compose_url_rules(entries: str, mode: str) -> str:
@@ -58,7 +58,7 @@ def url_rule_errors(allowlist, denylist, *, presets=None) -> list[dict[str, str]
                     errors.append({"field": field, "pattern": pattern, "message": "Unknown URL preset."})
                 continue
             # Bare domains and *.domain have their own branch in the matcher.
-            if re.fullmatch(r"[\w.*:-]+", pattern):
+            if _DOMAIN_PATTERN.fullmatch(pattern):
                 continue
             try:
                 re.compile(pattern)
@@ -98,7 +98,9 @@ def url_rules_preview(request, *, presets=None, default_denylist="", get_denylis
     for url in split_filter_patterns(payload.get("urls", "")):
         allow_matches = [pattern for pattern in allowlist if _pattern_matches_url(url, pattern, presets, normalize_host)]
         deny_matches = [pattern for pattern in denylist if _pattern_matches_url(url, pattern, presets, normalize_host)]
-        allowed = url_passes_compiled_filters(url, allowlist=allowlist, denylist=denylist, presets=presets, normalize_host=normalize_host)
+        # The matching lists already contain the decision. Re-running every
+        # expression here would double the work on every live preview.
+        allowed = not deny_matches and (not allowlist or bool(allow_matches))
         results.append(
             {
                 "url": url,

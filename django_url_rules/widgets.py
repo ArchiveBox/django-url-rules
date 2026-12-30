@@ -14,7 +14,7 @@ class URLFiltersWidget(forms.Widget):
 
     class Media:
         css: ClassVar = {"all": ["django_url_rules/url-rules.css"]}
-        js: ClassVar = ["django_url_rules/url-rules.js"]
+        js: ClassVar = ["django_url_rules/patterns.js", "django_url_rules/url-rules.js"]
 
     def __init__(
         self,

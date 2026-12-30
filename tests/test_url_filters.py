@@ -6,7 +6,14 @@ from secrets import token_urlsafe
 from django.test import Client
 from playwright.sync_api import expect, sync_playwright
 
-from django_url_rules.filters import derive_filter_toggles, normalize_domain, split_filter_patterns, url_passes_compiled_filters
+from django_url_rules.filters import (
+    compile_url_patterns,
+    compile_url_presets,
+    derive_filter_toggles,
+    normalize_domain,
+    split_filter_patterns,
+    url_passes_compiled_filters,
+)
 from django_url_rules.rule_views import compose_url_rules
 from django_url_rules.widgets import URLFiltersWidget
 
@@ -20,6 +27,15 @@ def test_domains():
         "https://docs.djangoproject.com/", allowlist=["*.djangoproject.com"], denylist=["docs.djangoproject.com"]
     )
     assert url_passes_compiled_filters("https://www.python.org/", allowlist=[], denylist=[])
+
+
+def test_compile_url_patterns_keeps_inline_flags_on_their_own_line():
+    pattern = compile_url_patterns("*.python.org\n(?i)/django/\n/PyPI/")
+    assert pattern.search("https://docs.python.org/3/")
+    assert not pattern.search("https://python.org/")
+    assert pattern.search("https://pypi.org/project/Django/")
+    assert not pattern.search("https://github.com/pypi/warehouse")
+    assert not compile_url_patterns("").search("https://www.python.org/")
 
 
 def test_url_presets_match_hosts_and_routes_with_deny_precedence():
@@ -41,6 +57,9 @@ def test_url_presets_match_hosts_and_routes_with_deny_precedence():
     assert not allowed("https://docs.djangoproject.com/en/5.2/ref/contrib/admin/")
     assert not allowed("https://docs.djangoproject.com/fr/5.2/")
     assert not allowed("https://www.djangoproject.com/en/5.2/")
+    compile_url_presets(presets)
+    assert allowed("https://docs.djangoproject.com/en/5.2/")
+    assert not allowed("https://docs.djangoproject.com/en/5.2/ref/contrib/admin/")
 
 
 def test_preview(admin_client, client):
@@ -123,7 +142,7 @@ def test_url_filters(live_server, admin_user):
             page.locator("html").screenshot(path=Path(output) / "rules.png")
 
         deny.get_by_role("tab", name="Regex").click()
-        deny.locator("[data-rule-regex]").fill("/pulls(?:/|$)")
+        deny.locator("[data-rule-regex]").fill("(?i)/pulls(?:/|$)")
         allow.locator("summary").click()
         allow.locator("[data-rule-urls]").fill(
             "https://docs.djangoproject.com/en/5.2/\nhttps://github.com/django/django/pulls\nhttps://pypi.org/project/Django/"
