@@ -78,7 +78,8 @@ if form.is_valid():
     allowed = rules["allowlist"].splitlines()
     excluded = rules["denylist"].splitlines()
     links = [
-        url for url in form.cleaned_data["urls"].splitlines()
+        url
+        for url in form.cleaned_data["urls"].splitlines()
         if url and url_passes_compiled_filters(url, allowlist=allowed, denylist=excluded)
     ]
 ```
@@ -92,6 +93,7 @@ if form.is_valid():
        "pypi": {"title": "PyPI", "rules": [{"hosts": ["pypi.org"], "subdomains": True}]},
        "github": {"title": "GitHub", "rules": [{"hosts": ["github.com"], "subdomains": False}]},
    }
+
 
    class URLForm(forms.Form):
        urls = forms.CharField(label="URLs", widget=forms.Textarea)
