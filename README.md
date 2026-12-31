@@ -6,7 +6,7 @@
 
 🔗 Choose which URLs to keep with a Django form. Use domains, paths or regular expressions to filter incoming links and preview matches before saving. **Limit to** selects allowed addresses. **Always exclude** takes priority when both lists match.
 
-![URL filters with domain rules, paths and optional presets](docs/images/rules.png)
+![URL filters with domain rules, paths and optional presets](https://raw.githubusercontent.com/ArchiveBox/django-url-rules/main/docs/images/rules.png)
 
 1. **Install**
 
@@ -35,7 +35,7 @@
        )
    ```
 
-4. **[Form template](tests/templates/filters.html)**
+4. **[Form template](https://github.com/ArchiveBox/django-url-rules/blob/main/tests/templates/filters.html)**
 
    ```html
    {{ form.media }}
@@ -70,13 +70,13 @@ flowchart LR
 - **Same domain only** and **Subpaths only** generate patterns from those URLs. **Regex** lets people edit the patterns directly.
 - **Test URLs** checks addresses without fetching them. The preview requires an active Django superuser.
 
-![The two checked options generate one pattern for the documentation and one for the repository](docs/images/subpaths.png)
+![The two checked options generate one pattern for the documentation and one for the repository](https://raw.githubusercontent.com/ArchiveBox/django-url-rules/main/docs/images/subpaths.png)
 
 `form.cleaned_data["filters"]` contains the multiline `allowlist` and `denylist` strings plus the `same_domain_only` and `subpaths_only` checkbox values. An empty allowlist accepts any URL the denylist permits.
 
-![Testing the Django docs, GitHub pull requests and PyPI package page](docs/images/preview.png)
+![Testing the Django docs, GitHub pull requests and PyPI package page](https://raw.githubusercontent.com/ArchiveBox/django-url-rules/main/docs/images/preview.png)
 
-1. **Optional [preset catalog](tests/urls.py) · `forms.py`**
+1. **Optional [preset catalog](https://github.com/ArchiveBox/django-url-rules/blob/main/tests/urls.py) · `forms.py`**
 
    ```python
    filters = URLFiltersField(
@@ -100,20 +100,20 @@ flowchart LR
 
 ### `django_url_rules/url_filters.html`
 
-Django renders this [template](django_url_rules/templates/django_url_rules/url_filters.html)
+Django renders this [template](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/templates/django_url_rules/url_filters.html)
 for `URLFiltersWidget`. Its `fields` list contains the allowlist and denylist with their labels,
 input names, IDs and saved values. Extend `extra_toggles` to add controls below the checkboxes.
 
 ### `django_url_rules/url_rules_control.html`
 
-Each list uses the [rule editor](django_url_rules/templates/django_url_rules/url_rules_control.html).
+Each list uses the [rule editor](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/templates/django_url_rules/url_rules_control.html).
 Set `control_template` in the widget context to use your own template extending this one.
 Override `editor_footer` to add content below each editor. The hidden `field.input_name` input
 holds the edited patterns. **Test URLs** posts the draft to `preview_url` when configured.
 
 ### `URLFiltersField`
 
-[`from django_url_rules.fields import URLFiltersField`](django_url_rules/fields.py#L8)
+[`from django_url_rules.fields import URLFiltersField`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/fields.py#L8)
 
 Add this field to a form that saves URL filters. Pass `presets` to allow named groups of rules.
 
@@ -124,7 +124,7 @@ When the form is submitted, Django checks the patterns and stores the multiline 
 
 ### `url_passes_compiled_filters`
 
-[`from django_url_rules.filters import url_passes_compiled_filters`](django_url_rules/filters.py#L100)
+[`from django_url_rules.filters import url_passes_compiled_filters`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L100)
 
 Call for each incoming URL to decide whether to keep it. Pass the saved patterns as lists, using
 `splitlines()` on the form’s cleaned strings.
@@ -140,7 +140,7 @@ url_passes_compiled_filters(
 
 ### `url_rules_preview`
 
-[`from django_url_rules.rule_views import url_rules_preview`](django_url_rules/rule_views.py#L75)
+[`from django_url_rules.rule_views import url_rules_preview`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/rule_views.py#L75)
 
 Register this Django view at the widget’s `preview_url`. Active superusers can test rules before saving them.
 
@@ -156,7 +156,7 @@ url_rules_preview(
 
 ### `URLFiltersWidget`
 
-[`from django_url_rules.widgets import URLFiltersWidget`](django_url_rules/widgets.py#L7)
+[`from django_url_rules.widgets import URLFiltersWidget`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/widgets.py#L7)
 
 Use this widget on a [`URLFiltersField`](#urlfiltersfield) to let users generate rules from a text box of URLs.
 
