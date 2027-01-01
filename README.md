@@ -4,12 +4,13 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🔗 **Choose which links a Django app should keep.** For example, import documentation links from a project’s website and GitHub repository while skipping pull requests.
+🔗 **Choose which links a Django app accepts and preview the results.**
 
-- **Limit to** selects the addresses to keep. An empty list allows any URL that **Always exclude** permits. An exclusion always wins.
-- **Normal** accepts one domain or URL per line. Use `github.com/django/django/*` for a repository and its subpaths, or switch to **Regex** for more precise matches.
-- **Presets** let people search your catalog of sites, turn groups of rules on or off and apply your defaults.
-- **Test URLs** marks each address **Included** or **Excluded** before saving. The preview checks addresses without visiting the sites.
+- Include or exclude domains and URL paths.
+- Restrict links to the same site or section.
+- Apply saved groups of rules.
+- Match URL patterns with regular expressions.
+- Test links before saving.
 
 ![URL filters with domain rules, paths and optional presets](https://raw.githubusercontent.com/ArchiveBox/django-url-rules/main/docs/images/rules.png)
 
@@ -64,11 +65,11 @@
 
 - `source_selector` identifies the text box containing the starting URLs.
 - **Same domain only** and **Subpaths only** generate patterns from those URLs. **Regex** lets people edit the patterns directly.
-- **Test URLs** is available to active Django superusers. The form flags invalid expressions and unknown presets.
+- **Test URLs** gives Django superusers a preview of matching links.
 
 ![The two checked options generate one pattern for the documentation and one for the repository](https://raw.githubusercontent.com/ArchiveBox/django-url-rules/main/docs/images/subpaths.png)
 
-`form.cleaned_data["filters"]` contains the multiline `allowlist` and `denylist` strings plus the `same_domain_only` and `subpaths_only` checkbox values. Apply the same rules to each incoming link.
+Apply the rules from `form.cleaned_data["filters"]` to each incoming link.
 
 ```python
 from django_url_rules.filters import url_passes_compiled_filters
@@ -109,7 +110,7 @@ if form.is_valid():
 
 - [Serve the catalog](https://github.com/ArchiveBox/django-url-rules/blob/main/tests/urls.py) at `/presets/` with `urlPresets`, `presetSources`, `defaultInclusions` and `defaultExclusions`. The last two lists control **Use defaults**.
 - Pass the same catalog to the preview route with `path("preview/", url_rules_preview, {"presets": PRESETS})` and to `url_passes_compiled_filters(..., presets=PRESETS)`.
-- To restrict a preset to part of a site, give its rule a `route` such as `{"source": "^/project/", "flags": ""}` for PyPI project pages.
+- `route` restricts a preset to part of a site.
 
 [Scrapy link extractor](https://docs.scrapy.org/en/latest/topics/link-extractors.html) · Scrapy ([PyPI](https://pypi.org/project/Scrapy/), [GitHub](https://github.com/scrapy/scrapy))
 
@@ -128,7 +129,7 @@ input names, IDs and saved values. Extend `extra_toggles` to add controls below 
 ### `django_url_rules/url_rules_control.html`
 
 Each list uses the [rule editor](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/templates/django_url_rules/url_rules_control.html).
-Set `control_template` in the widget context to use your own template extending this one.
+Set `control_template` in the widget context to use a custom template that extends this one.
 Override `editor_footer` to add content below each editor. The hidden `field.input_name` input
 holds the edited patterns. **Test URLs** posts the draft to `preview_url` when configured.
 
@@ -139,7 +140,7 @@ holds the edited patterns. **Test URLs** posts the draft to `preview_url` when c
 Add this field to a form that saves URL filters. Pass `presets` to allow named groups of rules.
 
 When the form is submitted, Django checks the patterns and stores the multiline `allowlist` and
-`denylist` strings and checkbox values in `cleaned_data`. Your app decides when to save those rules.
+`denylist` strings and checkbox values in `cleaned_data`. Save the rules with the form’s other settings.
 
 `URLFiltersField(*, presets=None, **kwargs)`
 
