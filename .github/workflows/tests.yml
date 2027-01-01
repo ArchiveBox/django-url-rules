@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: ArchiveBox/monorepo/.github/actions/api-reference@f857afced5cb706ae451c5666942dc586e819f19
+      - uses: ArchiveBox/monorepo/.github/actions/api-reference@7436b822bc57c64ec91d153e5d46bfa7e0560a2d
 
   test:
     runs-on: ubuntu-24.04

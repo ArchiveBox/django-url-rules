@@ -188,7 +188,7 @@ def regex_escape(text):
 
 
 def generated_host_allowlist(urls):
-    # Build a regular expression that allows the hosts in a multiline list of URLs.
+    """Build a regular expression that allows the hosts in a multiline list of URLs."""
     seen = set()
     domains = []
     for raw_line in str(urls or "").splitlines():
@@ -236,7 +236,7 @@ def parsed_host_and_port(parsed):
 
 
 def generated_subpath_allowlist(urls):
-    # Generate rules for the hosts and path prefixes in a multiline list of URLs.
+    """Generate rules for the hosts and path prefixes in a multiline list of URLs."""
     seen = set()
     paths = []
     for raw_line in str(urls or "").splitlines():
@@ -268,7 +268,7 @@ def generated_subpath_allowlist(urls):
 
 
 def derive_filter_toggles(urls, allowlist):
-    # Return the checkbox values for a saved allowlist by comparing it with the rules generated from the original URLs.
+    """Return the checkbox values for a saved allowlist by comparing it with the rules generated from the original URLs."""
     normalized_allowlist = "\n".join(split_filter_patterns(allowlist))
     if not normalized_allowlist:
         return {"same_domain_only": False, "subpaths_only": False}

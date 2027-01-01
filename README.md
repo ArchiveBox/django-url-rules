@@ -118,7 +118,12 @@ if form.is_valid():
 
 ## API Reference
 
-[`django_url_rules/url_filters.html`](#django_url_rulesurl_filtershtml) · [`django_url_rules/url_rules_control.html`](#django_url_rulesurl_rules_controlhtml) · [`URLFiltersField`](#urlfiltersfield) · [`split_filter_patterns`](#split_filter_patterns) · [`compile_url_patterns`](#compile_url_patterns) · [`url_passes_compiled_filters`](#url_passes_compiled_filters) · [`compile_url_presets`](#compile_url_presets) · [`matches_url_preset`](#matches_url_preset) · [`compose_url_rules`](#compose_url_rules) · [`url_rule_errors`](#url_rule_errors) · [`url_rules_preview`](#url_rules_preview) · [`URLFiltersWidget`](#urlfilterswidget)
+[`django_url_rules/url_filters.html`](#django_url_rulesurl_filtershtml) · [`django_url_rules/url_rules_control.html`](#django_url_rulesurl_rules_controlhtml)
+
+- `fields` · [`URLFiltersField`](#urlfiltersfield)
+- `filters` · [`normalize_domain`](#normalize_domain) · [`split_filter_patterns`](#split_filter_patterns) · [`compile_url_patterns`](#compile_url_patterns) · [`url_passes_compiled_filters`](#url_passes_compiled_filters) · [`compile_url_presets`](#compile_url_presets) · [`matches_url_preset`](#matches_url_preset) · [`extract_url_line`](#extract_url_line) · [`regex_escape`](#regex_escape) · [`generated_host_allowlist`](#generated_host_allowlist) · [`subpath_prefix`](#subpath_prefix) · [`parsed_host_and_port`](#parsed_host_and_port) · [`generated_subpath_allowlist`](#generated_subpath_allowlist) · [`derive_filter_toggles`](#derive_filter_toggles)
+- `rule_views` · [`compose_url_rules`](#compose_url_rules) · [`url_rule_errors`](#url_rule_errors) · [`url_rules_preview`](#url_rules_preview)
+- `widgets` · [`URLFiltersWidget`](#urlfilterswidget)
 
 ### `django_url_rules/url_filters.html`
 
@@ -137,10 +142,12 @@ holds the edited patterns. **Test URLs** posts the draft to `preview_url` when c
 
 [`from django_url_rules.fields import URLFiltersField`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/fields.py#L8)
 
-```text
+```python
 class URLFiltersField(forms.Field):
     def __init__(self, *, presets=None, **kwargs): ...
+
     def get_presets(self): ...
+
     def to_python(self, value): ...
 ```
 
@@ -149,11 +156,19 @@ Add this field to a form that saves URL filters. Pass `presets` to allow named g
 When the form is submitted, Django checks the patterns and stores the multiline `allowlist` and
 `denylist` strings and checkbox values in `cleaned_data`. Save the rules with the form’s other settings.
 
+### `normalize_domain`
+
+[`from django_url_rules.filters import normalize_domain`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L9)
+
+```python
+def normalize_domain(value: str) -> str: ...
+```
+
 ### `split_filter_patterns`
 
 [`from django_url_rules.filters import split_filter_patterns`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L32)
 
-```text
+```python
 def split_filter_patterns(value) -> list[str]: ...
 ```
 
@@ -163,7 +178,7 @@ Read rules from a list or multiline string. Return trimmed, nonempty entries in 
 
 [`from django_url_rules.filters import compile_url_patterns`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L52)
 
-```text
+```python
 def compile_url_patterns(value: str, flags: int = 0) -> re.Pattern: ...
 ```
 
@@ -173,11 +188,8 @@ Combine domain rules and regular expressions into one compiled pattern. Empty in
 
 [`from django_url_rules.filters import url_passes_compiled_filters`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L100)
 
-```text
-def url_passes_compiled_filters(
-    url: str, *, allowlist: list[str], denylist: list[str], presets=None,
-    normalize_host=None,
-) -> bool: ...
+```python
+def url_passes_compiled_filters(url: str, *, allowlist: list[str], denylist: list[str], presets=None, normalize_host=None) -> bool: ...
 ```
 
 Call for each incoming URL to decide whether to keep it. Pass the saved patterns as lists, using
@@ -193,7 +205,7 @@ only subdomains. A regular expression such as `/pull/\d+` can exclude individual
 
 [`from django_url_rules.filters import compile_url_presets`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L126)
 
-```text
+```python
 def compile_url_presets(presets): ...
 ```
 
@@ -203,17 +215,79 @@ Prepare a preset catalog in place for repeated URL checks by converting host lis
 
 [`from django_url_rules.filters import matches_url_preset`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L135)
 
-```text
+```python
 def matches_url_preset(url: str, key: str, presets, normalize_host=None) -> bool: ...
 ```
 
 Check a URL against the named preset’s host and route rules. An unknown preset returns `False`.
 
+### `extract_url_line`
+
+[`from django_url_rules.filters import extract_url_line`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L169)
+
+```python
+def extract_url_line(line): ...
+```
+
+### `regex_escape`
+
+[`from django_url_rules.filters import regex_escape`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L183)
+
+```python
+def regex_escape(text): ...
+```
+
+### `generated_host_allowlist`
+
+[`from django_url_rules.filters import generated_host_allowlist`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L190)
+
+```python
+def generated_host_allowlist(urls): ...
+```
+
+Build a regular expression that allows the hosts in a multiline list of URLs.
+
+### `subpath_prefix`
+
+[`from django_url_rules.filters import subpath_prefix`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L212)
+
+```python
+def subpath_prefix(pathname): ...
+```
+
+### `parsed_host_and_port`
+
+[`from django_url_rules.filters import parsed_host_and_port`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L227)
+
+```python
+def parsed_host_and_port(parsed): ...
+```
+
+### `generated_subpath_allowlist`
+
+[`from django_url_rules.filters import generated_subpath_allowlist`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L238)
+
+```python
+def generated_subpath_allowlist(urls): ...
+```
+
+Generate rules for the hosts and path prefixes in a multiline list of URLs.
+
+### `derive_filter_toggles`
+
+[`from django_url_rules.filters import derive_filter_toggles`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L270)
+
+```python
+def derive_filter_toggles(urls, allowlist): ...
+```
+
+Return the checkbox values for a saved allowlist by comparing it with the rules generated from the original URLs.
+
 ### `compose_url_rules`
 
 [`from django_url_rules.rule_views import compose_url_rules`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/rule_views.py#L15)
 
-```text
+```python
 def compose_url_rules(entries: str, mode: str) -> str: ...
 ```
 
@@ -224,7 +298,7 @@ or `descendants` for `mode`.
 
 [`from django_url_rules.rule_views import url_rule_errors`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/rule_views.py#L54)
 
-```text
+```python
 def url_rule_errors(allowlist, denylist, *, presets=None) -> list[dict[str, str]]: ...
 ```
 
@@ -234,14 +308,11 @@ Return a list of unknown presets and invalid regular expressions, each with its 
 
 [`from django_url_rules.rule_views import url_rules_preview`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/rule_views.py#L76)
 
-```text
+```python
 @never_cache
 @csrf_protect
 @require_POST
-def url_rules_preview(
-    request, *, presets=None, default_denylist='', get_denylist=None,
-    normalize_host=None,
-): ...
+def url_rules_preview(request, *, presets=None, default_denylist="", get_denylist=None, normalize_host=None): ...
 ```
 
 Register this Django view at the widget’s `preview_url`. Active superusers can test rules before saving them.
@@ -256,13 +327,14 @@ exclusions from the submitted settings.
 
 [`from django_url_rules.widgets import URLFiltersWidget`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/widgets.py#L7)
 
-```text
+```python
 class URLFiltersWidget(forms.Widget):
     def __init__(
-        self, attrs=None, *, source_selector=None, auto_update_allowlist=True,
-        collapse_patterns=False, preview_url=None, catalog_url=None,
+        self, attrs=None, *, source_selector=None, auto_update_allowlist=True, collapse_patterns=False, preview_url=None, catalog_url=None
     ): ...
+
     def get_context(self, name, value, attrs): ...
+
     def value_from_datadict(self, data, files, name): ...
 ```
 
