@@ -8,7 +8,10 @@ class URLFiltersWidget(forms.Widget):
     """Use this widget on a `URLFiltersField` to let users generate rules from a text box of URLs.
 
     Point `source_selector` at the text box. The browser updates the allowlist when the user changes the
-    URL selection. Set `preview_url` to test matches or `catalog_url` to offer presets.
+    URL selection. Set `auto_update_allowlist=False` to manage the patterns separately. `collapse_patterns=True`
+    puts both editors behind a **URL filters** disclosure.
+
+    Set `preview_url` for **Test URLs** and `catalog_url` for searchable presets.
     """
 
     template_name = "django_url_rules/url_filters.html"

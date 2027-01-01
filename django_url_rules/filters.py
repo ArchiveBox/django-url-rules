@@ -30,7 +30,7 @@ def normalize_domain(value: str) -> str:
 
 
 def split_filter_patterns(value) -> list[str]:
-    # Read rules from a list or multiline string. Return trimmed, nonempty entries in their original order with duplicates removed.
+    """Read rules from a list or multiline string. Return trimmed, nonempty entries in their original order with duplicates removed."""
     patterns = []
     seen = set()
     if isinstance(value, list):
@@ -50,7 +50,7 @@ def split_filter_patterns(value) -> list[str]:
 
 
 def compile_url_patterns(value: str, flags: int = 0) -> re.Pattern:
-    # Combine domain rules and regular expressions into one compiled pattern. Empty input matches nothing.
+    """Combine domain rules and regular expressions into one compiled pattern. Empty input matches nothing."""
     patterns = []
     for pattern in split_filter_patterns(value):
         # Each rule is independent. A leading (?i) is illegal after an
@@ -98,11 +98,14 @@ def _pattern_matches_url(url: str, pattern: str, presets, normalize_host=None) -
 
 
 def url_passes_compiled_filters(url: str, *, allowlist: list[str], denylist: list[str], presets=None, normalize_host=None) -> bool:
-    """Call for each incoming URL to decide whether to keep it. Pass the saved patterns as lists, using
+    r"""Call for each incoming URL to decide whether to keep it. Pass the saved patterns as lists, using
     `splitlines()` on the form’s cleaned strings.
 
     A denylist match always returns `False`. Otherwise the URL passes if the allowlist is empty or one
     of its rules matches.
+
+    For stored patterns, `djangoproject.com` matches the domain and its subdomains. `*.djangoproject.com` matches
+    only subdomains. A regular expression such as `/pull/\d+` can exclude individual GitHub pull requests.
     """
     for pattern in denylist:
         if _pattern_matches_url(url, pattern, presets, normalize_host):
@@ -121,7 +124,7 @@ def _compile_route(route):
 
 
 def compile_url_presets(presets):
-    # Prepare a preset catalog in place for repeated URL checks by converting host lists to sets and compiling route patterns.
+    """Prepare a preset catalog in place for repeated URL checks by converting host lists to sets and compiling route patterns."""
     for preset in presets.values():
         for rule in preset["rules"]:
             rule["hosts"] = frozenset(rule["hosts"])
@@ -130,7 +133,7 @@ def compile_url_presets(presets):
 
 
 def matches_url_preset(url: str, key: str, presets, normalize_host=None) -> bool:
-    # Check a URL against the named preset’s host and route rules. An unknown preset returns `False`.
+    """Check a URL against the named preset’s host and route rules. An unknown preset returns `False`."""
     if not presets or key not in presets:
         return False
     try:

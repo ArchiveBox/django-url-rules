@@ -9,7 +9,7 @@ class URLFiltersField(forms.Field):
     """Add this field to a form that saves URL filters. Pass `presets` to allow named groups of rules.
 
     When the form is submitted, Django checks the patterns and stores the multiline `allowlist` and
-    `denylist` strings and checkbox values in `cleaned_data`. Your app decides when to save those rules.
+    `denylist` strings and checkbox values in `cleaned_data`. Save the rules with the form’s other settings.
     """
 
     widget = URLFiltersWidget

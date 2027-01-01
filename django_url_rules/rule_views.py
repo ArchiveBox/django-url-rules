@@ -13,8 +13,9 @@ from .filters import _DOMAIN_PATTERN, _pattern_matches_url, split_filter_pattern
 
 
 def compose_url_rules(entries: str, mode: str) -> str:
-    # Convert one domain or HTTP URL per line to regular expressions. Choose `domain`, `subdomains`, `path`
-    # or `descendants` for `mode`.
+    """Convert one domain or HTTP URL per line to regular expressions. Choose `domain`, `subdomains`, `path`
+    or `descendants` for `mode`.
+    """
     if mode not in {"domain", "subdomains", "path", "descendants"}:
         raise ValueError("Choose a domain or path match.")
     patterns = []
@@ -51,7 +52,7 @@ def compose_url_rules(entries: str, mode: str) -> str:
 
 
 def url_rule_errors(allowlist, denylist, *, presets=None) -> list[dict[str, str]]:
-    # Return a list of unknown presets and invalid regular expressions, each with its field, pattern and error message.
+    """Return a list of unknown presets and invalid regular expressions, each with its field, pattern and error message."""
     errors = []
     for field, value in (("allowlist", allowlist), ("denylist", denylist)):
         for pattern in split_filter_patterns(value):
@@ -77,6 +78,9 @@ def url_rules_preview(request, *, presets=None, default_denylist="", get_denylis
 
     The widget posts URLs and draft patterns as JSON. The view returns each decision, the matching rules
     and any errors without visiting the URLs or writing to the database.
+
+    Supply `default_denylist` to include existing exclusions in the preview. Use `get_denylist` to choose
+    exclusions from the submitted settings.
     """
     # Only administrators can submit arbitrary regexes for server-side evaluation.
     user = request.user

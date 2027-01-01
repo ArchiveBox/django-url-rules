@@ -118,7 +118,7 @@ if form.is_valid():
 
 ## API Reference
 
-[`django_url_rules/url_filters.html`](#django_url_rulesurl_filtershtml) · [`django_url_rules/url_rules_control.html`](#django_url_rulesurl_rules_controlhtml) · [`URLFiltersField`](#urlfiltersfield) · [`url_passes_compiled_filters`](#url_passes_compiled_filters) · [`url_rules_preview`](#url_rules_preview) · [`URLFiltersWidget`](#urlfilterswidget)
+[`django_url_rules/url_filters.html`](#django_url_rulesurl_filtershtml) · [`django_url_rules/url_rules_control.html`](#django_url_rulesurl_rules_controlhtml) · [`URLFiltersField`](#urlfiltersfield) · [`split_filter_patterns`](#split_filter_patterns) · [`compile_url_patterns`](#compile_url_patterns) · [`url_passes_compiled_filters`](#url_passes_compiled_filters) · [`compile_url_presets`](#compile_url_presets) · [`matches_url_preset`](#matches_url_preset) · [`compose_url_rules`](#compose_url_rules) · [`url_rule_errors`](#url_rule_errors) · [`url_rules_preview`](#url_rules_preview) · [`URLFiltersWidget`](#urlfilterswidget)
 
 ### `django_url_rules/url_filters.html`
 
@@ -144,6 +144,22 @@ When the form is submitted, Django checks the patterns and stores the multiline 
 
 `URLFiltersField(*, presets=None, **kwargs)`
 
+### `split_filter_patterns`
+
+[`from django_url_rules.filters import split_filter_patterns`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L32)
+
+Read rules from a list or multiline string. Return trimmed, nonempty entries in their original order with duplicates removed.
+
+`split_filter_patterns(value) -> list[str]`
+
+### `compile_url_patterns`
+
+[`from django_url_rules.filters import compile_url_patterns`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L52)
+
+Combine domain rules and regular expressions into one compiled pattern. Empty input matches nothing.
+
+`compile_url_patterns(value: str, flags: int = 0) -> re.Pattern`
+
 ### `url_passes_compiled_filters`
 
 [`from django_url_rules.filters import url_passes_compiled_filters`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L100)
@@ -154,18 +170,66 @@ Call for each incoming URL to decide whether to keep it. Pass the saved patterns
 A denylist match always returns `False`. Otherwise the URL passes if the allowlist is empty or one
 of its rules matches.
 
-For stored patterns, `djangoproject.com` matches the domain and its subdomains. `*.djangoproject.com` matches only subdomains. A regular expression such as `/pull/\d+` can exclude individual GitHub pull requests.
+For stored patterns, `djangoproject.com` matches the domain and its subdomains. `*.djangoproject.com` matches
+only subdomains. A regular expression such as `/pull/\d+` can exclude individual GitHub pull requests.
+
+```python
+url_passes_compiled_filters(
+    url, *, allowlist, denylist, presets=None, normalize_host=None,
+)
+```
+
+### `compile_url_presets`
+
+[`from django_url_rules.filters import compile_url_presets`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L126)
+
+Prepare a preset catalog in place for repeated URL checks by converting host lists to sets and compiling route patterns.
+
+`compile_url_presets(presets)`
+
+### `matches_url_preset`
+
+[`from django_url_rules.filters import matches_url_preset`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/filters.py#L135)
+
+Check a URL against the named preset’s host and route rules. An unknown preset returns `False`.
+
+`matches_url_preset(url: str, key: str, presets, normalize_host=None) -> bool`
+
+### `compose_url_rules`
+
+[`from django_url_rules.rule_views import compose_url_rules`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/rule_views.py#L15)
+
+Convert one domain or HTTP URL per line to regular expressions. Choose `domain`, `subdomains`, `path`
+or `descendants` for `mode`.
+
+`compose_url_rules(entries: str, mode: str) -> str`
+
+### `url_rule_errors`
+
+[`from django_url_rules.rule_views import url_rule_errors`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/rule_views.py#L54)
+
+Return a list of unknown presets and invalid regular expressions, each with its field, pattern and error message.
+
+`url_rule_errors(allowlist, denylist, *, presets=None) -> list[dict[str, str]]`
 
 ### `url_rules_preview`
 
-[`from django_url_rules.rule_views import url_rules_preview`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/rule_views.py#L75)
+[`from django_url_rules.rule_views import url_rules_preview`](https://github.com/ArchiveBox/django-url-rules/blob/main/django_url_rules/rule_views.py#L76)
 
 Register this Django view at the widget’s `preview_url`. Active superusers can test rules before saving them.
 
 The widget posts URLs and draft patterns as JSON. The view returns each decision, the matching rules
 and any errors without visiting the URLs or writing to the database.
 
-Supply `default_denylist` to include existing exclusions in the preview. Use `get_denylist` to choose exclusions from the submitted settings.
+Supply `default_denylist` to include existing exclusions in the preview. Use `get_denylist` to choose
+exclusions from the submitted settings.
+
+```python
+url_rules_preview(
+    request, *, presets=None, default_denylist='', get_denylist=None,
+    normalize_host=None,
+)
+```
 
 ### `URLFiltersWidget`
 
@@ -174,6 +238,14 @@ Supply `default_denylist` to include existing exclusions in the preview. Use `ge
 Use this widget on a [`URLFiltersField`](#urlfiltersfield) to let users generate rules from a text box of URLs.
 
 Point `source_selector` at the text box. The browser updates the allowlist when the user changes the
-URL selection. Set `auto_update_allowlist=False` to manage the patterns separately. `collapse_patterns=True` puts both editors behind a **URL filters** disclosure.
+URL selection. Set `auto_update_allowlist=False` to manage the patterns separately. `collapse_patterns=True`
+puts both editors behind a **URL filters** disclosure.
 
 Set `preview_url` for **Test URLs** and `catalog_url` for searchable presets.
+
+```python
+URLFiltersWidget(
+    attrs=None, *, source_selector=None, auto_update_allowlist=True,
+    collapse_patterns=False, preview_url=None, catalog_url=None,
+)
+```

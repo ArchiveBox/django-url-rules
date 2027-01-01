@@ -10,6 +10,13 @@ permissions:
   contents: read
 
 jobs:
+  api-reference:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: ArchiveBox/monorepo/.github/actions/api-reference@9ef077bb3389632c9e78282a34db5528fda0d331
+
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
