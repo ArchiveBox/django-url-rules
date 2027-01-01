@@ -173,7 +173,7 @@ of its rules matches.
 For stored patterns, `djangoproject.com` matches the domain and its subdomains. `*.djangoproject.com` matches
 only subdomains. A regular expression such as `/pull/\d+` can exclude individual GitHub pull requests.
 
-```python
+```text
 url_passes_compiled_filters(
     url, *, allowlist, denylist, presets=None, normalize_host=None,
 )
@@ -224,7 +224,7 @@ and any errors without visiting the URLs or writing to the database.
 Supply `default_denylist` to include existing exclusions in the preview. Use `get_denylist` to choose
 exclusions from the submitted settings.
 
-```python
+```text
 url_rules_preview(
     request, *, presets=None, default_denylist='', get_denylist=None,
     normalize_host=None,
@@ -243,7 +243,7 @@ puts both editors behind a **URL filters** disclosure.
 
 Set `preview_url` for **Test URLs** and `catalog_url` for searchable presets.
 
-```python
+```text
 URLFiltersWidget(
     attrs=None, *, source_selector=None, auto_update_allowlist=True,
     collapse_patterns=False, preview_url=None, catalog_url=None,
