@@ -73,7 +73,7 @@
         const regex = widget.querySelector('[data-rule-regex]');
         // Settings links should land on a focusable control. URL filters
         // use the submitted field ID for syncing scope with the URL list.
-        const inputId = regex.id || raw.id;
+        const inputId = entries.id || raw.id;
         const isPreset = line => line.trim().startsWith('preset:');
         const message = widget.querySelector('.config-rule-message');
         const patterns = () => raw.value.split(/\r?\n/).filter(line => line.trim());
@@ -91,10 +91,16 @@
             displayed = manual;
             regex.value = manual;
             original.clear();
+            // Normal can only edit rules that round-trip. Keep the other
+            // expressions visible as a count on the tab that can edit them.
+            let remaining = 0;
             for (const pattern of patterns()) {
+                if (isPreset(pattern)) continue;
                 const entry = entryFor(pattern);
                 if (entry) original.set(entry, pattern);
+                else remaining++;
             }
+            tabs[1].textContent = remaining ? `Regex (${remaining})` : 'Regex';
             entries.value = [...original.keys()].join('\n');
         }
         function select(index) {
@@ -121,8 +127,7 @@
                 tabs[next].focus();
             });
         });
-        select(widget.hasAttribute('data-invalid') || location.hash === '#' + inputId ||
-            patterns().some(line => !line.startsWith('preset:') && !entryFor(line)) ? 1 : 0);
+        select(0);
         // Both tabs submit the same multiline value. Replacing a regex should
         // leave the switches untouched, even on an immediate form submission.
         function commit(text) {

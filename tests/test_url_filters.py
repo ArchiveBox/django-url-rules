@@ -151,6 +151,15 @@ def test_url_filters(live_server, admin_user):
         expect(allow.locator(".config-rule-results strong")).to_have_text(["Included", "Excluded", "Included"])
         if output:
             page.locator("html").screenshot(path=Path(output) / "preview.png")
+        page.get_by_role("button", name="Validate rules").click()
+        expect(deny.get_by_role("tab", name="Normal")).to_have_attribute("aria-selected", "true")
+        expect(deny.get_by_role("tab", name="Regex")).to_have_text("Regex (1)")
+        deny.locator("[data-rule-entries]").fill("docs.djangoproject.com")
+        deny.get_by_role("tab", name="Regex").click()
+        expect(deny.locator("[data-rule-regex]")).to_have_value(
+            "(?i)/pulls(?:/|$)\n" + compose_url_rules("docs.djangoproject.com", "domain")
+        )
+        expect(deny.get_by_role("switch", name="Django Forum")).to_be_checked()
         page.set_viewport_size({"width": 390, "height": 844})
         assert page.locator("html").evaluate("root => root.scrollWidth <= root.clientWidth")
         deny.get_by_role("searchbox").fill("github")
